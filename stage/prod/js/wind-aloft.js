@@ -464,12 +464,12 @@ function showWindAloftView(
           <div class="col-4">${previous}</div>
           <div class="col-4">${next}</div>
         </div>
-        <div class="d-flex align-items-center justify-content-center my-5">
+        <div class="d-flex align-items-center justify-content-center mt-5">
           <div class="btn-group" role="group">
             <div class="d-flex justify-content-center">
-              <button type="button" class="btn text-white wind-aloft-location-button rounded-4 bg-secondary col-8" data-location="KSLC">KSLC</button>
+              <button type="button" class="btn text-white wind-aloft-location-button rounded-4 bg-secondary col-6" data-location="KSLC">KSLC</button>
               <div class="text-white mx-5 align-self-center">or</div>
-              <button type="button" class="btn text-white wind-aloft-location-button rounded-4 bg-secondary col-8" data-location="CHRC">Mountains</button>
+              <button type="button" class="btn text-white wind-aloft-location-button rounded-4 bg-secondary col-6" data-location="CHRC">Mountains</button>
             </div>
           </div>
         </div>
