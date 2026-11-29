@@ -1,14 +1,14 @@
 "use strict";
 
 const dataSources = [
+  { name: "windAloft", url: "https://e9b6ls8sb9.execute-api.us-east-1.amazonaws.com/forecast", displayName: "Wind Aloft" },
+  { name: "windMapScreenshotMetadata", url: "https://storage.googleapis.com/storage/v1/b/wasatch-wind-static/o/wind-map-save.png", displayName: "Wind Map" },
+  { name: "sounding", url: "https://storage.googleapis.com/wasatch-wind-static/raob.json", displayName: "Sounding" },
+  { name: "generalForecast", url: "https://api.weather.gov/gridpoints/SLC/97,175/forecast", displayName: "Forecast" },
+  { name: "timeSeries", url: "https://python-synoptic-api-483547589035.us-west3.run.app", displayName: "Stations" },
+  { name: "sunsetTime", url: "https://api.sunrise-sunset.org/v2?lat=40.77069&lng=-111.96503", displayName: "Sunset" },
   { name: "areaForecast", url: "https://api.weather.gov/products/types/AFD/locations/SLC/latest", displayName: "AFD" },
   { name: "soaringForecast", url: "https://api.weather.gov/products/types/SRG/locations/SLC/latest", displayName: "SRG" },
-  { name: "timeSeries", url: "https://python-synoptic-api-483547589035.us-west3.run.app", displayName: "Station Data" },
-  { name: "sounding", url: "https://storage.googleapis.com/wasatch-wind-static/raob.json", displayName: "Sounding" },
-  { name: "windMapScreenshotMetadata", url: "https://storage.googleapis.com/storage/v1/b/wasatch-wind-static/o/wind-map-save.png", displayName: "Wind Map" },
-  { name: "generalForecast", url: "https://api.weather.gov/gridpoints/SLC/97,175/forecast", displayName: "General Forecast" },
-  { name: "sunsetTime", url: "https://api.sunrise-sunset.org/v2?lat=40.77069&lng=-111.96503", displayName: "Sunset Time" },
-  { name: "windAloft", url: "https://e9b6ls8sb9.execute-api.us-east-1.amazonaws.com/forecast", displayName: "Wind Aloft Hourly" },
 ];
 
 function buildApiUrl(baseUrl, params) {
@@ -33,15 +33,15 @@ function filterPastWindAloftHours(windAloft) {
     ...windAloft,
     short_forecast: windAloft.short_forecast
       ? {
-          ...windAloft.short_forecast,
-          hourly_forecast: filterList(windAloft.short_forecast.hourly_forecast),
-        }
+        ...windAloft.short_forecast,
+        hourly_forecast: filterList(windAloft.short_forecast.hourly_forecast),
+      }
       : windAloft.short_forecast,
     extended_forecast: windAloft.extended_forecast
       ? {
-          ...windAloft.extended_forecast,
-          hourly_forecast: filterList(windAloft.extended_forecast.hourly_forecast),
-        }
+        ...windAloft.extended_forecast,
+        hourly_forecast: filterList(windAloft.extended_forecast.hourly_forecast),
+      }
       : windAloft.extended_forecast,
   };
 }
@@ -125,27 +125,10 @@ const data = await fetchData();
 console.log(data);
 main(data);
 
-// // If AWS API triggered an on-demand Lambda refresh, silently re-fetch windAloft once ready
-// if (data.windAloft?.refresh?.refresh_requested) {
-//   const windAloftSource = dataSources.find((s) => s.name === "windAloft");
-//   setTimeout(async () => {
-//     console.log("Polling for updated windAloft forecast...");
-//     const updatedWindAloft = await fetchWithCache(windAloftSource);
-//     if (updatedWindAloft && !updatedWindAloft.error) {
-//       data.windAloft = filterPastWindAloftHours(updatedWindAloft);
-//       console.log("Updated windAloft received:", data.windAloft);
-//       main(data);
-//     }
-//   }, 20000);
-// }
-
-
 // Documentation references:
-// Open Meteo API: https://open-meteo.com/en/docs/gfs-api
 // Synoptic API: https://docs.synopticdata.com/services/weather-api
 // NWS API: https://www.weather.gov/documentation/services-web-api
 // Sounding data UWYO inventory: https://weather.uwyo.edu/wsgi/sounding?datetime=2026-03-23%2012:00:00&id=72572&src=UNKNOWN&type=INVENTORY
 // Sounding data UWYO UI: https://weather.uwyo.edu/upperair/sounding.shtml
 // Sounding image sources: https://www.weather.gov/upperair/SkewTViewing
-// Google Cloud: https://console.cloud.google.com/storage/overview;tab=overview?project=wasatchwind
 // Keen Slider: https://keen-slider.io/docs
