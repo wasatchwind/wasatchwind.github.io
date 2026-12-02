@@ -30,7 +30,7 @@ const WIND_ALOFT_ROWS = [
     kslcKey: "6000ft_msl",
     mntnKey: "surface_80m",
     kslcLabel: "6,000",
-    mntnLabel: "+80m",
+    mntnLabel: "80m AGL",
     kslcAltitude: 6000,
     mntnAltitude: 6000
   },
@@ -40,7 +40,7 @@ const WIND_ALOFT_ROWS = [
     kslcKey: "5000ft_msl",
     mntnKey: "surface_10m",
     kslcLabel: "5,000",
-    mntnLabel: "Surface",
+    mntnLabel: "Launch",
     kslcAltitude: 5000,
     mntnAltitude: 5000
   },
@@ -430,6 +430,10 @@ function updateWindAloftLocationButtons(
 ////////////////////////////////////////
 // Display a selected forecast period //
 ////////////////////////////////////////
+
+////////////////////////////////////////
+// Display a selected forecast period //
+////////////////////////////////////////
 function showWindAloftView(
   timeframe,
   views,
@@ -446,13 +450,28 @@ function showWindAloftView(
     const toggle =
       views[view.key].querySelector(".wind-aloft-toggle");
 
-    const previous = index > 0
-      ? `<div data-wind-view="${WIND_ALOFT_TIMEFRAMES[index - 1].key}">&#171; -6 hours</div>`
-      : "";
+    const hasPrevious = index > 0;
+    const hasNext = index < WIND_ALOFT_TIMEFRAMES.length - 1;
 
-    const next = index < WIND_ALOFT_TIMEFRAMES.length - 1
-      ? `<div data-wind-view="${WIND_ALOFT_TIMEFRAMES[index + 1].key}">+6 hours &#187;</div>`
-      : "";
+    const previous = `
+      <div
+        class="${hasPrevious ? "clickable" : "text-secondary"}"
+        ${hasPrevious
+        ? `data-wind-view="${WIND_ALOFT_TIMEFRAMES[index - 1].key}"`
+        : ""}
+      >
+        &#171; -6 hrs
+      </div>`;
+
+    const next = `
+      <div
+        class="${hasNext ? "clickable" : "text-secondary"}"
+        ${hasNext
+        ? `data-wind-view="${WIND_ALOFT_TIMEFRAMES[index + 1].key}"`
+        : ""}
+      >
+        +6 hrs &#187;
+      </div>`;
 
     toggle.innerHTML = `
       <div>
@@ -463,9 +482,9 @@ function showWindAloftView(
         <div class="d-flex align-items-center justify-content-center mt-5">
           <div class="btn-group" role="group">
             <div class="d-flex justify-content-center">
-              <button type="button" class="btn text-white wind-aloft-location-button rounded-4 bg-secondary col-6" data-location="KSLC">KSLC</button>
+              <button type="button" class="btn text-white wind-aloft-location-button rounded-4 bg-secondary col-6 fs-1" data-location="KSLC">KSLC</button>
               <div class="text-white mx-5 align-self-center">or</div>
-              <button type="button" class="btn text-white wind-aloft-location-button rounded-4 bg-secondary col-6" data-location="MNTN">Mountains</button>
+              <button type="button" class="btn text-white wind-aloft-location-button rounded-4 bg-secondary col-6 fs-1" data-location="MNTN">Mountains</button>
             </div>
           </div>
         </div>
@@ -477,6 +496,7 @@ function showWindAloftView(
     selectedLocation
   );
 }
+
 
 ////////////////////////////////////////
 // Main Wind Aloft Forecast component //
