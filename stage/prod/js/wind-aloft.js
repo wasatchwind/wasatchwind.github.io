@@ -11,27 +11,58 @@ const HOUR_MS = 60 * 60 * 1000;
 const FORECAST_HOURS = 24;
 const HOURS_PER_VIEW = 6;
 
-// Pressure levels, ordered from highest to lowest altitude
-const PRESSURE_LEVELS = [
-  500, 550, 650, 675, 700, 725,
-  750, 775, 800, 825, 850
-];
 
-// Wind data rows
+// Wind aloft rows, ordered from highest to lowest altitude.
+// Each row defines the corresponding data key for each location.
 const WIND_ALOFT_ROWS = [
-  ...PRESSURE_LEVELS.map(hPa => ({
-    key: `${hPa}mb`,
-    label: `${hPa} hPa`
-  })),
-  { key: "surface_80m", label: "80m" },
-  { key: "surface_10m", label: "Surface" }
-];
+  { kslcKey: "18000ft_msl", mntnKey: "18000ft_msl", kslcLabel: "18,000", mntnLabel: "18,000" },
+  { kslcKey: "16000ft_msl", mntnKey: "16000ft_msl", kslcLabel: "16,000", mntnLabel: "16,000" },
+  { kslcKey: "14000ft_msl", mntnKey: "14000ft_msl", kslcLabel: "14,000", mntnLabel: "14,000" },
+  { kslcKey: "12000ft_msl", mntnKey: "12000ft_msl", kslcLabel: "12,000", mntnLabel: "12,000" },
+  { kslcKey: "11000ft_msl", mntnKey: "11000ft_msl", kslcLabel: "11,000", mntnLabel: "11,000" },
+  { kslcKey: "10000ft_msl", mntnKey: "10000ft_msl", kslcLabel: "10,000", mntnLabel: "10,000" },
+  { kslcKey: "9000ft_msl", mntnKey: "9000ft_msl", kslcLabel: "9,000", mntnLabel: "9,000" },
+  { kslcKey: "8000ft_msl", mntnKey: "8000ft_msl", kslcLabel: "8,000", mntnLabel: "8,000" },
+  { kslcKey: "7000ft_msl", mntnKey: "7000ft_msl", kslcLabel: "7,000", mntnLabel: "7,000" },
 
-// Ground elevations (feet)
-const SURFACE_ELEVATIONS_FT = {
-  KSLC: 4226,
-  CHRC: null
-};
+  // KSLC 6,000 / MNTN 80m
+  {
+    kslcKey: "6000ft_msl",
+    mntnKey: "surface_80m",
+    kslcLabel: "6,000",
+    mntnLabel: "+80m",
+    kslcAltitude: 6000,
+    mntnAltitude: 6000
+  },
+
+  // KSLC 5,000 / MNTN 10m
+  {
+    kslcKey: "5000ft_msl",
+    mntnKey: "surface_10m",
+    kslcLabel: "5,000",
+    mntnLabel: "Surface",
+    kslcAltitude: 5000,
+    mntnAltitude: 5000
+  },
+
+  // KSLC 80m / MNTN blank
+  {
+    kslcKey: "surface_80m",
+    mntnKey: null,
+    kslcLabel: "4,500",
+    mntnLabel: "",
+    kslcAltitude: 4.489
+  },
+
+  // KSLC 10m / MNTN blank
+  {
+    kslcKey: "surface_10m",
+    mntnKey: null,
+    kslcLabel: "Surface",
+    mntnLabel: "",
+    kslcAltitude: 4.226
+  }
+];
 
 // Four six-hour forecast periods
 const WIND_ALOFT_TIMEFRAMES = [
@@ -192,75 +223,16 @@ function populateWindCell(cell, speed, direction, altitude) {
 }
 
 ////////////////////////////////////////
-// Calculate mean pressure altitudes  //
+// Build wind aloft row labels        //
 ////////////////////////////////////////
-function getMeanPressureAltitudes(panelHours, selectedLocation) {
+function buildWindAloftRowLabels(selectedLocation) {
 
-  return PRESSURE_LEVELS.map(hPa => {
-    const altitudes = panelHours
-      .map(hour =>
-        hour.data?.locations?.[selectedLocation]?.[`${hPa}mb`]?.altitude_ft
-      )
-      .filter(value =>
-        value !== null &&
-        value !== undefined &&
-        !(typeof value === "string" && value.trim() === "") &&
-        Number.isFinite(Number(value))
-      )
-      .map(Number);
+  return WIND_ALOFT_ROWS.map(row => ({
+    label: selectedLocation === "KSLC"
+      ? row.kslcLabel
+      : row.mntnLabel
+  }));
 
-    if (altitudes.length === 0) return "—";
-
-    const average =
-      altitudes.reduce((sum, value) => sum + value, 0) /
-      altitudes.length;
-
-    return Math.round(average).toLocaleString();
-  });
-}
-
-////////////////////////////////////////
-// Build wind aloft row labels         //
-////////////////////////////////////////
-function buildWindAloftRowLabels(altitudeMeans, selectedLocation) {
-
-  // Ground elevation for the selected location
-  const surfaceElevationFt = SURFACE_ELEVATIONS_FT[selectedLocation];
-
-  // Calculate elevation 80 meters above ground
-  const surface80mElevationFt = surfaceElevationFt == null
-    ? null
-    : Math.round(surfaceElevationFt + 80 * 3.28084);
-
-  // Build labels for pressure levels and surface levels
-  const labels = [
-    ...PRESSURE_LEVELS.map((hPa, index) => ({
-      label: altitudeMeans[index],
-      sub: `${hPa} hPa`
-    })),
-    {
-      label: surface80mElevationFt == null
-        ? "—"
-        : surface80mElevationFt.toLocaleString(),
-      sub: "80m"
-    },
-    {
-      label: surfaceElevationFt == null
-        ? "—"
-        : surfaceElevationFt.toLocaleString(),
-      sub: "Surface"
-    },
-    {
-      label: "",
-      sub: ""
-    }
-  ];
-
-  return {
-    labels,
-    surfaceElevationFt,
-    surface80mElevationFt
-  };
 }
 
 ////////////////////////////////////////
@@ -274,71 +246,83 @@ function formatWindAloftTime(time) {
 }
 
 ////////////////////////////////////////
-// Build an individual wind aloft row  //
+// Build an individual wind aloft row //
 ////////////////////////////////////////
 function buildWindAloftRow(
   row,
   rowIndex,
   panelHours,
-  selectedLocation,
-  surfaceElevationFt,
-  surface80mElevationFt
+  selectedLocation
 ) {
+
   const rowEl = document.createElement("div");
   rowEl.className = "wind-aloft-row";
 
+  // Select the appropriate data key and label.
+  const dataKey = selectedLocation === "KSLC"
+    ? row.kslcKey
+    : row.mntnKey;
+
+  const isBlankRow = selectedLocation === "MNTN" && !dataKey;
+
+  if (isBlankRow) {
+    rowEl.classList.add("wind-aloft-blank-row");
+  }
+
   // Each row has one label column followed by six hourly columns.
   for (let col = 0; col < 7; col++) {
+
     const cell = document.createElement("div");
     cell.className = "display-5 wind-aloft-cell";
 
-    // First column: altitude and pressure-level labels.
+    // First column: fixed altitude label.
     if (col === 0) {
-      cell.innerHTML = `
-        <div>${row.label}</div>
-        <div class="display-6 fw-semibold fs-2 text-secondary">${row.sub}</div>`;
+
+      cell.textContent = selectedLocation === "KSLC"
+        ? row.kslcLabel
+        : row.mntnLabel;
+
     }
 
     // Remaining columns: wind speed, direction, and barb.
     else if (rowIndex < WIND_ALOFT_ROWS.length) {
-      const hour = panelHours[col - 1];
-      const rowConfig = WIND_ALOFT_ROWS[rowIndex];
 
-      // CHRC has no usable surface-level data.
-      // Keep the cells in the grid, but leave them blank.
-      if (
-        selectedLocation === "CHRC" &&
-        (rowConfig.key === "surface_80m" ||
-          rowConfig.key === "surface_10m")
-      ) {
-        cell.innerHTML = "";
+      // MNTN has no data for its bottom two rows.
+      // Preserve the cell dimensions but leave it visually blank.
+      if (!dataKey) {
+        cell.textContent = "";
         cell.style.backgroundColor = "transparent";
-      } else {
-        // AWS data for the selected location and hour.
+      }
+      else {
+
+        const hour = panelHours[col - 1];
+
         const wind =
-          hour?.data?.locations?.[selectedLocation]?.[rowConfig.key];
+          hour?.data?.locations?.[selectedLocation]?.[dataKey];
 
         const speed = wind?.speed_mph;
         const direction = wind?.direction_deg;
 
-        // Use the AWS altitude for pressure levels.
-        // Preserve the original surface elevations.
-        const altitudeFt =
-          rowConfig.key === "surface_80m"
-            ? surface80mElevationFt
-            : rowConfig.key === "surface_10m"
-              ? surfaceElevationFt
-              : wind?.altitude_ft;
+        // Use fixed altitude for color coding.
+        const configuredAltitude = selectedLocation === "KSLC"
+          ? row.kslcAltitude
+          : row.mntnAltitude;
+
+        const altitudeFt = wind?.altitude_ft ?? configuredAltitude;
 
         const altitude =
           altitudeFt === null ||
             altitudeFt === undefined ||
-            (typeof altitudeFt === "string" && altitudeFt.trim() === "") ||
             !Number.isFinite(Number(altitudeFt))
             ? null
             : Math.round(Number(altitudeFt) / 1000);
 
-        populateWindCell(cell, speed, direction, altitude);
+        populateWindCell(
+          cell,
+          speed,
+          direction,
+          altitude
+        );
       }
     }
 
@@ -354,6 +338,7 @@ function buildWindAloftRow(
 
   return rowEl;
 }
+
 
 ////////////////////////////////////////
 // Build a six-hour forecast container //
@@ -376,44 +361,55 @@ function populateWindAloftGrid(
   hourlyForecast,
   selectedLocation
 ) {
+
   const container = document.getElementById(timeframe.gridId);
+
+  // Clear existing grid contents.
+  container.innerHTML = "";
 
   // Get the six hourly forecast records for this panel.
   const startIndex = timeframe.startIndex;
+
   const panelHours = hourlyForecast.slice(
     startIndex,
     startIndex + HOURS_PER_VIEW
   );
 
-  // Calculate mean altitude for each pressure level.
-  const altitudeMeans = getMeanPressureAltitudes(
-    panelHours,
-    selectedLocation
-  );
+  // Build and append each altitude row.
+  WIND_ALOFT_ROWS.forEach((row, rowIndex) => {
 
-  // Build labels for pressure levels and surface elevations.
-  const {
-    labels,
-    surfaceElevationFt,
-    surface80mElevationFt
-  } = buildWindAloftRowLabels(
-    altitudeMeans,
-    selectedLocation
-  );
-
-  // Build and append each grid row.
-  labels.forEach((row, rowIndex) => {
     container.appendChild(
       buildWindAloftRow(
         row,
         rowIndex,
         panelHours,
-        selectedLocation,
-        surfaceElevationFt,
-        surface80mElevationFt
+        selectedLocation
       )
     );
+
   });
+
+  // Add the forecast time row.
+  const timeRow = document.createElement("div");
+  timeRow.className = "wind-aloft-row";
+
+  for (let col = 0; col < 7; col++) {
+    const cell = document.createElement("div");
+    cell.className = "display-5 wind-aloft-cell";
+
+    if (col === 0) {
+      cell.textContent = "";
+    } else {
+      const hour = panelHours[col - 1];
+      cell.textContent = hour
+        ? formatWindAloftTime(hour.time)
+        : "";
+    }
+
+    timeRow.appendChild(cell);
+  }
+
+  container.appendChild(timeRow);
 }
 
 ////////////////////////////////////////
@@ -469,7 +465,7 @@ function showWindAloftView(
             <div class="d-flex justify-content-center">
               <button type="button" class="btn text-white wind-aloft-location-button rounded-4 bg-secondary col-6" data-location="KSLC">KSLC</button>
               <div class="text-white mx-5 align-self-center">or</div>
-              <button type="button" class="btn text-white wind-aloft-location-button rounded-4 bg-secondary col-6" data-location="CHRC">Mountains</button>
+              <button type="button" class="btn text-white wind-aloft-location-button rounded-4 bg-secondary col-6" data-location="MNTN">Mountains</button>
             </div>
           </div>
         </div>
@@ -550,9 +546,6 @@ function processWindAloft(data) {
 
         // Refresh all forecast grids.
         WIND_ALOFT_TIMEFRAMES.forEach(timeframe => {
-          const grid = document.getElementById(timeframe.gridId);
-          grid.innerHTML = "";
-
           populateWindAloftGrid(
             timeframe,
             hourlyForecast,
