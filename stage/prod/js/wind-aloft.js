@@ -30,7 +30,7 @@ const WIND_ALOFT_ROWS = [
     kslcKey: "6000ft_msl",
     mntnKey: "surface_80m",
     kslcLabel: "6,000",
-    mntnLabel: "80m AGL",
+    mntnLabel: "+80m",
     kslcAltitude: 6000,
     mntnAltitude: 6000
   },
@@ -482,9 +482,9 @@ function showWindAloftView(
         <div class="d-flex align-items-center justify-content-center mt-5">
           <div class="btn-group" role="group">
             <div class="d-flex justify-content-center">
-              <button type="button" class="btn text-white wind-aloft-location-button rounded-4 bg-secondary col-6 fs-1" data-location="KSLC">KSLC</button>
+              <button type="button" class="btn text-white wind-aloft-location-button rounded-4 bg-secondary col-6 fs-1 fw-semibold" data-location="KSLC">KSLC</button>
               <div class="text-white mx-5 align-self-center">or</div>
-              <button type="button" class="btn text-white wind-aloft-location-button rounded-4 bg-secondary col-6 fs-1" data-location="MNTN">Mountains</button>
+              <button type="button" class="btn text-white wind-aloft-location-button rounded-4 bg-secondary col-6 fs-1 fw-semibold" data-location="MNTN">Mountains</button>
             </div>
           </div>
         </div>
