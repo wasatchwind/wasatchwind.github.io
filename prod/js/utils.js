@@ -224,8 +224,8 @@ function stationSetToggle(id, state) {
     <br>
     <div class="text-info">Wind Aloft Model:</div>
     <div>
-      <a href="https://open-meteo.com/en/docs/gfs-api" target="_blank">
-        <div class="text-warning">Hybrid GFS & RRFS</div>
+      <a href="https://rapidrefresh.noaa.gov/hrrr/" target="_blank">
+        <div class="text-warning">High-Resolution Rapid Refresh (HRRR)</div>
       </a>
     </div>`;
 
