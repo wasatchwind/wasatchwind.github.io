@@ -76,6 +76,11 @@ a:any-link {
   width: 55%;
 }
 
+.wind-aloft-location-button {
+  color: white;
+  background-color: var(--bs-secondary);
+}
+
 /* KEEN SLIDER (Main Body) */
 .keen-slider:not([data-keen-slider-disabled]) {
   align-content: flex-start;
