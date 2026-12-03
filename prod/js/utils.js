@@ -159,8 +159,8 @@ function displayAfternoonSurfaceWindImages(currentHour, sunsetHour, nextDay) { /
           <div class="col-6">Gust</div>
         </div>
         <div class="d-flex">
-          <img class="rounded-4 col-6 pe-1" loading="lazy" src="${windImg}">
-          <img class="rounded-4 col-6 ps-1" loading="lazy" src="${gustImg}">
+          <img class="rounded-4 col-6 pe-1" src="${windImg}">
+          <img class="rounded-4 col-6 ps-1" src="${gustImg}">
         </div>
       </a>
     </div>`;
