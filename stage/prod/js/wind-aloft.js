@@ -456,21 +456,13 @@ function showWindAloftView(
     const previous = `
       <div
         class="${hasPrevious ? "clickable" : "text-secondary"}"
-        ${hasPrevious
-        ? `data-wind-view="${WIND_ALOFT_TIMEFRAMES[index - 1].key}"`
-        : ""}
-      >
-        &#171; -6 hrs
+        ${hasPrevious ? `data-wind-view="${WIND_ALOFT_TIMEFRAMES[index - 1].key}"` : ""}>&#171; -6 hrs
       </div>`;
 
     const next = `
       <div
         class="${hasNext ? "clickable" : "text-secondary"}"
-        ${hasNext
-        ? `data-wind-view="${WIND_ALOFT_TIMEFRAMES[index + 1].key}"`
-        : ""}
-      >
-        +6 hrs &#187;
+        ${hasNext ? `data-wind-view="${WIND_ALOFT_TIMEFRAMES[index + 1].key}"` : ""}>+6 hrs &#187;
       </div>`;
 
     toggle.innerHTML = `
@@ -479,12 +471,12 @@ function showWindAloftView(
           <div class="col-4">${previous}</div>
           <div class="col-4">${next}</div>
         </div>
-        <div class="d-flex align-items-center justify-content-center mt-5">
+        <div class="d-flex align-items-center justify-content-center">
           <div class="btn-group" role="group">
-            <div class="d-flex justify-content-center">
-              <button type="button" class="btn text-white wind-aloft-location-button rounded-4 bg-secondary col-6 fs-1 fw-semibold" data-location="KSLC">KSLC</button>
+            <div class="d-flex justify-content-center my-5">
+              <button type="button" class="wind-aloft-location-button rounded-4 col-7 border" data-location="KSLC">KSLC</button>
               <div class="text-white mx-5 align-self-center">or</div>
-              <button type="button" class="btn text-white wind-aloft-location-button rounded-4 bg-secondary col-6 fs-1 fw-semibold" data-location="MNTN">Mountains</button>
+              <button type="button" class="wind-aloft-location-button rounded-4 col-7 border" data-location="MNTN">Mountains</button>
             </div>
           </div>
         </div>
