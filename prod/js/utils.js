@@ -225,7 +225,7 @@ function stationSetToggle(id, state) {
     <div class="text-info">Wind Aloft Model:</div>
     <div>
       <a href="https://rapidrefresh.noaa.gov/hrrr/" target="_blank">
-        <div class="text-warning">High-Resolution Rapid Refresh (HRRR)</div>
+        <div class="text-warning">High-Resolution Rapid Refresh (HRRR) GRIB2 AGL</div>
       </a>
     </div>`;
 
