@@ -272,7 +272,7 @@ function displayPersistentImages(windMapTime) { // Images independent of conditi
   const imagesToDisplay = [
     {
       elementId: "wind-map",
-      href: "https://www.weather.gov/wrh/hazards?&zoom=10&scroll_zoom=false&center=40.70,-111.50&obs=true&obs_type=weather&elements=wind,gust&fontsize=4&obs_density=3",
+      href: "https://www.weather.gov/wrh/hazards?&zoom=10&scroll_zoom=false&center=40.70,-111.80&obs=true&obs_type=weather&elements=wind,gust&fontsize=4&obs_density=3",
       src: "https://storage.googleapis.com/wasatch-wind-static/wind-map-save.png",
       title: `Wind Map @ ${windMapTime}`
     }, {
