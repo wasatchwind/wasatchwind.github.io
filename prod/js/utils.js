@@ -372,7 +372,7 @@ function standardHtmlComponent({ elementId, title, href, src, style }) {
     return url.href;
   })() : null;
 
-  const imgOrDiv = freshImgSrc ? `<img class="rounded-4 w-100" loading="lazy" src="${imgSrc}">` : `<div class="${style}">${content}</div>`;
+  const imgOrDiv = freshImgSrc ? `<img class="rounded-4 w-100" src="${imgSrc}">` : `<div class="${style}">${content}</div>`;
   const link = href ? { hrefLine: `<a href="${href}" target="_blank">`, closure: "</a>" } : { hrefLine: "", closure: "" };
 
   document.getElementById(`${elementId}`).innerHTML = `
