@@ -222,11 +222,12 @@ function stationSetToggle(id, state) {
       <div>• Temperature... &deg;F</div>
     </div>
     <br>
-    <div class="text-info">Wind Aloft Model:</div>
+    <div class="text-info">Wind Aloft Data Model:</div>
     <div>
       <a href="https://rapidrefresh.noaa.gov/hrrr/" target="_blank">
-        <div class="text-warning">High-Resolution Rapid Refresh (HRRR) GRIB2 AGL</div>
+        <div class="text-warning">HRRR GRIB2 AGL</div>
       </a>
+      <div>AGL instead of pressure levels for Wasatch mountain terrain forecast</div>
     </div>`;
 
   const aboutContent = `
@@ -411,7 +412,6 @@ function buildNavSlider(initialNav, navItems) {
     document.getElementById("topnav-right").textContent = navItems[right];
   }
 }
-
 
 // 8. /////////////////////////////////////////
 // Wind speed color & station list utilities //

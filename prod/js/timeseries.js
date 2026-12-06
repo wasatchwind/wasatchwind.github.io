@@ -104,6 +104,17 @@ function processSynoptic(data) {
   getZone(kslcData.OBSERVATIONS.altimeter_set_1, kslcData.OBSERVATIONS.air_temp_set_1);
 }
 
+function isOlderThanTwoHours(time) {
+  if (!time) return false;
+  const now = new Date();
+  const readingTime = new Date(`${now.toDateString()} ${time}`);
+
+  // Account for observations from the previous day
+  if (readingTime > now) readingTime.setDate(readingTime.getDate() - 1);
+
+  return now - readingTime > 2 * 60 * 60 * 1000;
+}
+
 /////////////////////////////////////////////
 // Inject wind chart data for each station //
 /////////////////////////////////////////////
@@ -142,31 +153,9 @@ function windChartTime(stid, times) {
     time = time ? time.slice(0, -3).toLowerCase() : "";
     if (stid === "KSLC" && i === times.length - 1) time = `${time} KSLC`;
     element.textContent = time;
+    if (isOlderThanTwoHours(times[i])) element.style.color = "hotpink";
   });
 }
-
-// FAILS when time is null
-// function windChartTime(stid, times) { // updated to change color if reading 2+ hours old
-//   times.forEach((time, i) => {
-//     const element = document.getElementById(`${stid}-time-${i}`);
-//     let [hours, minutes] = time ? time.match(/\d+/g).map(Number) : "";
-
-//     // Need to handle midnight when doing time comparisons
-//     if (time.includes("PM") && hours !== 12) hours += 12;
-//     if (time.includes("AM") && hours === 12) hours = 0;
-//     const now = new Date();
-//     const readingTime = new Date(now);
-//     readingTime.setHours(hours, minutes, 0, 0);
-//     if (readingTime > now) readingTime.setDate(readingTime.getDate() - 1);
-
-//     const hoursOld = (now - readingTime) / 3600000;
-//     element.classList.remove("text-secondary", "text-danger");
-//     element.classList.add(hoursOld >= 2 ? "text-danger" : "text-secondary"); // If reading time is 2+ hours old change the color
-//     time = time.slice(0, -3).toLowerCase();
-//     if (stid === "KSLC" && i === times.length - 1) time = `${time} KSLC`;
-//     element.textContent = time || "";
-//   });
-// }
 
 function windChartDirection(stid, directions) {
   directions.forEach((direction, i) => {
@@ -177,17 +166,28 @@ function windChartDirection(stid, directions) {
 }
 
 function windChartSpeed(stid, speeds, altitude) {
+  const lastIndex = speeds.length - 1;
+  const isKSLC = stid === "KSLC";
+  const roundedAltitude = Math.round(Number(altitude) / 1000);
+
   speeds.forEach((speed, i) => {
     const element = document.getElementById(`${stid}-wspd-${i}`);
+    const isLast = i === lastIndex;
 
     if (speed === "Calm") {
-      if (i === speeds.length - 1) element.className = stid === "KSLC" ? "" : "align-self-end col-2 fs-2 fw-semibold px-1 py-3 rounded-4 text-center";
-      else element.className = "fs-3 fw-normal";
+      element.className = isLast
+        ? (isKSLC ? "" : "align-self-end col-2 fs-2 fw-semibold px-1 py-3 rounded-4 text-center")
+        : "fs-3 fw-normal";
     }
 
-    const speedToNumber = typeof (speed) === "number" ? speed : 0;
-    const speedColor = windSpeedColor(speedToNumber, Math.round(Number(altitude) / 1000));
-    if (i === speeds.length - 1 && stid !== "KSLC") element.style.backgroundColor = speedColor;
+    if (isLast) {
+      if (speed === "&nbsp;") {
+        element.style.backgroundColor = "var(--bs-secondary)";
+      } else if (!isKSLC) {
+        const numericSpeed = typeof speed === "number" ? speed : 0;
+        element.style.backgroundColor = windSpeedColor(numericSpeed, roundedAltitude);
+      }
+    }
 
     element.innerHTML = speed;
   });
