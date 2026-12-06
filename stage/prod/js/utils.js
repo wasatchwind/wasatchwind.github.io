@@ -159,8 +159,8 @@ function displayAfternoonSurfaceWindImages(currentHour, sunsetHour, nextDay) { /
           <div class="col-6">Gust</div>
         </div>
         <div class="d-flex">
-          <img class="rounded-4 col-6 pe-1" loading="lazy" src="${windImg}">
-          <img class="rounded-4 col-6 ps-1" loading="lazy" src="${gustImg}">
+          <img class="rounded-4 col-6 pe-1" src="${windImg}">
+          <img class="rounded-4 col-6 ps-1" src="${gustImg}">
         </div>
       </a>
     </div>`;
@@ -225,7 +225,7 @@ function stationSetToggle(id, state) {
     <div class="text-info">Wind Aloft Model:</div>
     <div>
       <a href="https://rapidrefresh.noaa.gov/hrrr/" target="_blank">
-        <div class="text-warning">High-Resolution Rapid Refresh (HRRR)</div>
+        <div class="text-warning">High-Resolution Rapid Refresh (HRRR) GRIB2 AGL</div>
       </a>
     </div>`;
 
@@ -272,7 +272,7 @@ function displayPersistentImages(windMapTime) { // Images independent of conditi
   const imagesToDisplay = [
     {
       elementId: "wind-map",
-      href: "https://www.weather.gov/wrh/hazards?&zoom=10&scroll_zoom=false&center=40.70,-111.50&obs=true&obs_type=weather&elements=wind,gust&fontsize=4&obs_density=3",
+      href: "https://www.weather.gov/wrh/hazards?&zoom=10&scroll_zoom=false&center=40.70,-111.80&obs=true&obs_type=weather&elements=wind,gust&fontsize=4&obs_density=3",
       src: "https://storage.googleapis.com/wasatch-wind-static/wind-map-save.png",
       title: `Wind Map @ ${windMapTime}`
     }, {
@@ -372,7 +372,7 @@ function standardHtmlComponent({ elementId, title, href, src, style }) {
     return url.href;
   })() : null;
 
-  const imgOrDiv = freshImgSrc ? `<img class="rounded-4 w-100" loading="lazy" src="${imgSrc}">` : `<div class="${style}">${content}</div>`;
+  const imgOrDiv = freshImgSrc ? `<img class="rounded-4 w-100" src="${imgSrc}">` : `<div class="${style}">${content}</div>`;
   const link = href ? { hrefLine: `<a href="${href}" target="_blank">`, closure: "</a>" } : { hrefLine: "", closure: "" };
 
   document.getElementById(`${elementId}`).innerHTML = `
@@ -411,7 +411,6 @@ function buildNavSlider(initialNav, navItems) {
     document.getElementById("topnav-right").textContent = navItems[right];
   }
 }
-
 
 // 8. /////////////////////////////////////////
 // Wind speed color & station list utilities //
