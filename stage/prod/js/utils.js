@@ -227,7 +227,7 @@ function stationSetToggle(id, state) {
       <a href="https://rapidrefresh.noaa.gov/hrrr/" target="_blank">
         <div class="text-warning">HRRR GRIB2 AGL</div>
       </a>
-      <div>AGL instead of pressure for mountain forecast</div>
+      <div>AGL instead of pressure levels for Wasatch mountain terrain forecast</div>
     </div>`;
 
   const aboutContent = `
