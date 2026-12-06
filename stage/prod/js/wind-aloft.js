@@ -25,13 +25,13 @@ const WIND_ALOFT_ROWS = [
   // KSLC 6,000 / MNTN 80m
   {
     kslc: { key: "6000ft_msl", label: "6 k'", altitude: 6000 },
-    mntn: { key: "surface_80m", label: "80m", altitude: 6000 }
+    mntn: { key: "surface_80m", label: "80m AGL", altitude: 6000 }
   },
 
   // KSLC 5,000 / MNTN 10m
   {
     kslc: { key: "5000ft_msl", label: "5 k'", altitude: 5000 },
-    mntn: { key: "surface_10m", label: "Srfc", altitude: 5000 }
+    mntn: { key: "surface_10m", label: "Surface", altitude: 5000 }
   },
 
   // KSLC surface rows / MNTN blank
@@ -40,7 +40,7 @@ const WIND_ALOFT_ROWS = [
     mntn: null
   },
   {
-    kslc: { key: "surface_10m", label: "Srfc", altitude: 4.226 },
+    kslc: { key: "surface_10m", label: "Surface", altitude: 4.226 },
     mntn: null
   }
 ];
