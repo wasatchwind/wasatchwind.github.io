@@ -104,6 +104,17 @@ function processSynoptic(data) {
   getZone(kslcData.OBSERVATIONS.altimeter_set_1, kslcData.OBSERVATIONS.air_temp_set_1);
 }
 
+function isOlderThanTwoHours(time) {
+  if (!time) return false;
+  const now = new Date();
+  const readingTime = new Date(`${now.toDateString()} ${time}`);
+
+  // Account for observations from the previous day
+  if (readingTime > now) readingTime.setDate(readingTime.getDate() - 1);
+
+  return now - readingTime > 2 * 60 * 60 * 1000;
+}
+
 /////////////////////////////////////////////
 // Inject wind chart data for each station //
 /////////////////////////////////////////////
@@ -142,6 +153,7 @@ function windChartTime(stid, times) {
     time = time ? time.slice(0, -3).toLowerCase() : "";
     if (stid === "KSLC" && i === times.length - 1) time = `${time} KSLC`;
     element.textContent = time;
+    if (isOlderThanTwoHours(times[i])) element.style.color = "var(--bs-danger)";
   });
 }
 
