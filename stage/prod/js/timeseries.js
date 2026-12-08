@@ -154,7 +154,7 @@ function windChartTime(stid, times) {
     if (stid === "KSLC" && i === times.length - 1) time = `${time} KSLC`;
     element.textContent = time;
     if (isOlderThanTwoHours(times[i])) {
-      element.style.color = "var(--bs-gray-500)";
+      element.style.color = "var(--bs-gray-600)";
       element.style.fontWeight = "bold";
     }
   });
