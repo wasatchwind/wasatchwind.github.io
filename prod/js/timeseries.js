@@ -163,8 +163,8 @@ function windChartTime(stid, times) {
 function windChartDirection(stid, directions) {
   directions.forEach((direction, i) => {
     const element = document.getElementById(`${stid}-wdir-${i}`);
-    element.innerHTML = direction ? "&#10148;" : "&nbsp;";
-    element.style.transform = `rotate(${direction + 90}deg)`;
+    element.innerHTML = direction != null ? "&#10148;" : "&nbsp;";
+    element.style.transform = `rotate(${(direction ?? 0) + 90}deg)`;
   });
 }
 
