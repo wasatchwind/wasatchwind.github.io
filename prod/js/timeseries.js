@@ -155,7 +155,7 @@ function windChartTime(stid, times) {
     element.textContent = time;
     if (isOlderThanTwoHours(times[i])) {
       element.style.color = "#fd9843";
-      // element.style.fontWeight = "bold";
+      element.style.fontWeight = "bold";
     }
   });
 }
