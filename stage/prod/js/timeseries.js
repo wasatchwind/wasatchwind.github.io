@@ -105,15 +105,30 @@ function processSynoptic(data) {
 }
 
 function isOldReading(time) {
-  const now = new Date();
-  const readingTime = new Date(`${now.toDateString()} ${time}`);
-  const oldLimit = Number(localStorage.getItem("oldreading")); // 1 hour (1), 2 hours (2), or off (Infinity)
+  const readingMs = time instanceof Date ? time.getTime() : Number(time) || Date.parse(time);
+  if (Number.isNaN(readingMs)) return false;
+
+  const saved = localStorage.getItem("oldreading");
+  const oldLimit = saved !== null ? Number(saved) : 2; // Match DEFAULT_OLD_READING
   const cutoff = oldLimit * 60 * 60 * 1000;
 
-  // Account for observations from the previous day
-  if (readingTime > now) readingTime.setDate(readingTime.getDate() - 1);
+  return Date.now() - readingMs > cutoff;
+}
 
-  return now - readingTime > cutoff;
+const timeFormatter = new Intl.DateTimeFormat("en-US", {
+  hour: "numeric",
+  minute: "2-digit",
+  hour12: true,
+  timeZone: "America/Denver"
+});
+
+function formatShortTime(date) {
+  if (!(date instanceof Date) || Number.isNaN(date.getTime())) return "";
+  return timeFormatter
+    .formatToParts(date)
+    .filter(part => ["hour", "literal", "minute"].includes(part.type))
+    .map(part => part.value)
+    .join("");
 }
 
 /////////////////////////////////////////////
@@ -136,6 +151,9 @@ function buildWindChart(stid, data, readingCount, altitude) {
     data[key].push(data[key][data[key].length - 1]); // Duplicate last data point for main chart display (non-expandable heading)
   });
 
+  // Ensure all time stamps are converted from ISO string to date object
+  data.date_time = data.date_time.map(iso => new Date(iso));
+
   // Round wind speed and gust speeds
   const speedData = data.wind_speed_set_1.map(d => d === null ? "&nbsp;" : d < 0.5 ? "Calm" : Math.round(d));
   const gustData = data.wind_gust_set_1.map(d => d === null ? "&nbsp;" : Math.round(d));
@@ -151,12 +169,27 @@ function buildWindChart(stid, data, readingCount, altitude) {
 function windChartTime(stid, times) {
   times.forEach((time, i) => {
     const element = document.getElementById(`${stid}-time-${i}`);
-    time = time ? time.slice(0, -3).toLowerCase() : "";
-    if (stid === "KSLC" && i === times.length - 1) time = `${time} KSLC`;
-    element.textContent = time;
-    if (isOldReading(times[i])) {
-      element.style.color = "#fd9843";
-      element.style.fontWeight = "bold";
+    const dateObj = time instanceof Date ? time : new Date(time);
+    const isValid = !Number.isNaN(dateObj.getTime());
+
+    let displayTime = isValid ? formatShortTime(dateObj) : "";
+    if (stid === "KSLC" && i === times.length - 1 && displayTime) {
+      displayTime = `${displayTime} KSLC`;
+    }
+
+    element.textContent = displayTime;
+
+    if (isValid) {
+      // Save exact timestamp so your settings listener can re-evaluate colors later
+      element.dataset.time = dateObj.getTime();
+
+      if (isOldReading(dateObj)) {
+        element.style.color = "#fd9843";
+        element.style.fontWeight = "bold";
+      } else {
+        element.style.color = "";
+        element.style.fontWeight = "";
+      }
     }
   });
 }
