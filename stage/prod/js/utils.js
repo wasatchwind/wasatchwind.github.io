@@ -454,8 +454,8 @@ function stationList() {
   const oldReadingSettingsDiv = document.getElementById("old-reading");
   oldReadingSettingsDiv.innerHTML = `
     <div class="border-bottom d-flex justify-content-between py-4">
-      <div class="display-3 text-info border">Flag Old Readings</div>
-      <div class="align-items-center col-6 display-4 d-flex justify-content-between border" id="old-reading-settings"></div>
+      <div class="display-3 text-info">Flag Old Readings</div>
+      <div class="align-items-center col-6 display-4 d-flex justify-content-between" id="old-reading-settings"></div>
     </div>`;
 
   const oldReadingSettingsOptions = document.getElementById("old-reading-settings");
