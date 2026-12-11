@@ -9,7 +9,7 @@ function main(data) {
   // - Sunset hour+ = Tomorrow (nextDay)
   // Sunset hour determines Area Forecast & Hourly Chart location (both potentially visible on 2 pages)
   // Current hour determines visibility for Afternoon Surface Wind Images
-  
+
   const sunset = new Date(data.sunsetTime.sunset);
   const roundedSunset = new Date(sunset.getTime() + 30000);
   const sunsetHour = sunset.getHours();
@@ -46,7 +46,7 @@ function main(data) {
   processWindAloft(data.windAloft);                                                                       // wind-aloft.js
   processAreaForecastPageAndHourlyChart(data.areaForecast.productText, isAfterSunset);                    // nws-api.js
   processGeneralForecast(data.generalForecast.properties.periods);                                        // nws-api.js
-  processSynoptic(data.timeSeries.STATION);                                                               // synoptic.js
+  processSynoptic(data.timeSeries.STATION);                                                               // timeseries.js
   displayPersistentImages(windMapTime);                                                                   // utils.js
   if (currentHour > 6) {
     displayAfternoonSurfaceWindImages(currentHour, sunsetHour, tomorrowDay);                              // utils.js

@@ -9,6 +9,7 @@
 // 6. DOM: Function to create many standard DOM components
 // 7. Create navigation slider
 // 8. Functions for wind speed color & list of stations
+// 9. Old station reading settings
 
 // 1. ///////////////////////////////////////////////////////////////////////////////////////////////
 // IIFE to immediately build HTML DOM for sticky top (title/heading, top navigation) and cams page //
@@ -81,7 +82,7 @@ const MarqueeController = (() => {
   marqueeSettingsDiv.innerHTML = `
     <div class="border-bottom d-flex justify-content-between py-4">
       <div class="display-3 text-info">Marquee Speed</div>
-      <div class="align-items-center col-7 display-4 d-flex justify-content-around" id="marquee-settings"></div>
+      <div class="align-items-center col-7 display-4 d-flex justify-content-between" id="marquee-settings"></div>
     </div>`;
 
   const marqueeSettingsSpeeds = document.getElementById("marquee-settings");
@@ -399,7 +400,6 @@ function buildNavSlider(initialNav, navItems) {
   };
   const slider = new KeenSlider("#slider", options);
   navUpdate(initialNav, navItems); // Necessary here to ensure initial page titles are displayed on initial load
-  // slider.moveToIdx(2, true, { duration: 0 });
   slider.moveToIdx(initialNav, true, { duration: 0 });
   return slider;
 
@@ -445,3 +445,83 @@ function stationList() {
     { name: "Southside", id: "FPS" }
   ];
 }
+
+// 9. ////////////////////////////
+// Old station reading settings //
+//////////////////////////////////
+(() => {
+  const DEFAULT_OLD_READING = Infinity;
+
+  // DOM Setup - old reading settings
+  const oldReadingSettingsDiv = document.getElementById("old-reading");
+  oldReadingSettingsDiv.innerHTML = `
+    <div class="border-bottom d-flex justify-content-between py-4">
+      <div class="display-3 text-info">Flag Old Readings</div>
+      <div class="align-items-center col-6 display-4 d-flex justify-content-between" id="old-reading-settings"></div>
+    </div>`;
+
+  const oldReadingSettingsOptions = document.getElementById("old-reading-settings");
+
+  const options = [
+    { label: "1h", value: 1 },
+    { label: "2h", value: 2 },
+    { label: "Off", value: Infinity }
+  ];
+
+  // Read saved value; only fall back to default if nothing is saved yet
+  const saved = localStorage.getItem("oldreading");
+  let currentOldReading = saved !== null ? Number(saved) : DEFAULT_OLD_READING;
+
+  function buildSettingsUIOldReadings() {
+    const baseBtnClass = "old-readings-settings border px-4 py-2 rounded-5";
+    oldReadingSettingsOptions.innerHTML = options.map(s => `
+      <div 
+        class="${baseBtnClass} bg-dark fw-normal"
+        role="button"
+        tabindex="0"
+        style="cursor: pointer;"
+        data-option="${s.value}">
+        ${s.label}
+      </div>`).join("");
+
+    oldReadingSettingsOptions.addEventListener("click", (e) => {
+      const btn = e.target.closest(".old-readings-settings");
+      if (!btn) return;
+      setOption(Number(btn.dataset.option));
+    });
+
+    setOption(currentOldReading);
+  }
+
+  function setOption(option) {
+    currentOldReading = option;
+    localStorage.setItem("oldreading", option);
+
+    oldReadingSettingsOptions.querySelectorAll(".old-readings-settings").forEach(btn => {
+      const isSelected = Number(btn.dataset.option) === option;
+      btn.classList.toggle("bg-success", isSelected);
+      btn.classList.toggle("fw-semibold", isSelected);
+      btn.classList.toggle("bg-dark", !isSelected);
+      btn.classList.toggle("fw-normal", !isSelected);
+    });
+
+    updateTimestampColors(currentOldReading);
+  }
+
+  function updateTimestampColors(thresholdHours) {
+    const cutoffMs = Number(thresholdHours) * 60 * 60 * 1000;
+    const nowMs = Date.now();
+
+    document.querySelectorAll('[id*="-time-"]').forEach(el => {
+      const readingMs = Number(el.dataset.time);
+      if (!readingMs || Number.isNaN(readingMs)) return;
+
+      const isOld = nowMs - readingMs > cutoffMs;
+
+      el.style.color = isOld ? "#fd9843" : "";
+      el.style.fontWeight = isOld ? "bold" : "";
+    });
+  }
+
+  buildSettingsUIOldReadings();
+})();
