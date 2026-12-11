@@ -9,6 +9,7 @@
 // 6. DOM: Function to create many standard DOM components
 // 7. Create navigation slider
 // 8. Functions for wind speed color & list of stations
+// 9. Old station reading settings
 
 // 1. ///////////////////////////////////////////////////////////////////////////////////////////////
 // IIFE to immediately build HTML DOM for sticky top (title/heading, top navigation) and cams page //
@@ -81,7 +82,7 @@ const MarqueeController = (() => {
   marqueeSettingsDiv.innerHTML = `
     <div class="border-bottom d-flex justify-content-between py-4">
       <div class="display-3 text-info">Marquee Speed</div>
-      <div class="align-items-center col-7 display-4 d-flex justify-content-around" id="marquee-settings"></div>
+      <div class="align-items-center col-7 display-4 d-flex justify-content-between me-3" id="marquee-settings"></div>
     </div>`;
 
   const marqueeSettingsSpeeds = document.getElementById("marquee-settings");
@@ -222,7 +223,7 @@ function stationSetToggle(id, state) {
       <div>• Temperature... &deg;F</div>
     </div>
     <br>
-    <div class="text-info">Wind Aloft Model:</div>
+    <div class="text-info">Wind Aloft Data Model:</div>
     <div>
       <a href="https://rapidrefresh.noaa.gov/hrrr/" target="_blank">
         <div class="text-warning">HRRR GRIB2 AGL</div>
@@ -399,7 +400,6 @@ function buildNavSlider(initialNav, navItems) {
   };
   const slider = new KeenSlider("#slider", options);
   navUpdate(initialNav, navItems); // Necessary here to ensure initial page titles are displayed on initial load
-  // slider.moveToIdx(2, true, { duration: 0 });
   slider.moveToIdx(initialNav, true, { duration: 0 });
   return slider;
 
@@ -445,3 +445,61 @@ function stationList() {
     { name: "Southside", id: "FPS" }
   ];
 }
+
+// 9. ////////////////////////////
+// Old station reading settings //
+//////////////////////////////////
+(() => {
+  // DOM Setup - old reading settings
+  const oldReadingSettingsDiv = document.getElementById("old-reading");
+  oldReadingSettingsDiv.innerHTML = `
+    <div class="border-bottom d-flex justify-content-between py-4">
+      <div class="display-3 text-info">Highlight Old Readings</div>
+      <div class="align-items-center col-6 display-4 d-flex justify-content-between me-3" id="old-reading-settings"></div>
+    </div>`;
+
+  const oldReadingSettingsOptions = document.getElementById("old-reading-settings");
+
+  const options = [
+    { label: "1 hour", value: 1 },
+    { label: "2 hours", value: 2 },
+    { label: "Off", value: Infinity }
+  ];
+
+  let currentOldReading = localStorage.getItem("oldreading") || Infinity;
+
+  // Function to build the old reading options on the user settings page
+  function buildSettingsUIOldReadings() {
+    const baseBtnClass = "marquee-speed border px-4 py-2 rounded-5";
+    oldReadingSettingsOptions.innerHTML = options.map(s => `
+    <div 
+      class="${baseBtnClass} bg-dark fw-normal"
+      data-option="${s.value}">
+      ${s.label}
+    </div>`).join("");
+
+    oldReadingSettingsOptions.addEventListener("click", (e) => {
+      const btn = e.target.closest(".marquee-speed");
+      if (!btn) return;
+      setOption(+btn.dataset.option);
+      processSynoptic(data.timeSeries.STATION); // Silently/quietly update reading colors
+    });
+
+    setOption(currentOldReading);
+  }
+
+  // Function to set the old reading option based on user selection or default
+  function setOption(option) {
+    currentOldReading = option;
+    localStorage.setItem("oldreading", option);
+
+    oldReadingSettingsOptions.querySelectorAll(".marquee-speed").forEach(btn => {
+      btn.classList.toggle("bg-success", btn.dataset.option == option);
+      btn.classList.toggle("fw-semibold", btn.dataset.option == option);
+      btn.classList.toggle("bg-dark", btn.dataset.option != option);
+      btn.classList.toggle("fw-normal", btn.dataset.option != option);
+    });
+  }
+
+  buildSettingsUIOldReadings();
+})();

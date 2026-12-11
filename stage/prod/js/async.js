@@ -132,7 +132,3 @@ main(data);
 // Sounding data UWYO UI: https://weather.uwyo.edu/upperair/sounding.shtml
 // Sounding image sources: https://www.weather.gov/upperair/SkewTViewing
 // Keen Slider: https://keen-slider.io/docs
-
-// to do
-// any station times 2+ hours old different color
-// in station list, if null make the tile grey instead of green

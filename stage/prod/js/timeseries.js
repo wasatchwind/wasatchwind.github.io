@@ -104,15 +104,16 @@ function processSynoptic(data) {
   getZone(kslcData.OBSERVATIONS.altimeter_set_1, kslcData.OBSERVATIONS.air_temp_set_1);
 }
 
-function isOlderThanTwoHours(time) {
-  if (!time) return false;
+function isOldReading(time) {
   const now = new Date();
   const readingTime = new Date(`${now.toDateString()} ${time}`);
+  const oldLimit = Number(localStorage.getItem("oldreading")); // 1 hour (1), 2 hours (2), or off (Infinity)
+  const cutoff = oldLimit * 60 * 60 * 1000;
 
   // Account for observations from the previous day
   if (readingTime > now) readingTime.setDate(readingTime.getDate() - 1);
 
-  return now - readingTime > 2 * 60 * 60 * 1000;
+  return now - readingTime > cutoff;
 }
 
 /////////////////////////////////////////////
@@ -153,7 +154,7 @@ function windChartTime(stid, times) {
     time = time ? time.slice(0, -3).toLowerCase() : "";
     if (stid === "KSLC" && i === times.length - 1) time = `${time} KSLC`;
     element.textContent = time;
-    if (isOlderThanTwoHours(times[i])) {
+    if (isOldReading(times[i])) {
       element.style.color = "#fd9843";
       element.style.fontWeight = "bold";
     }
@@ -163,8 +164,8 @@ function windChartTime(stid, times) {
 function windChartDirection(stid, directions) {
   directions.forEach((direction, i) => {
     const element = document.getElementById(`${stid}-wdir-${i}`);
-    element.innerHTML = direction ? "&#10148;" : "&nbsp;";
-    element.style.transform = `rotate(${direction + 90}deg)`;
+    element.innerHTML = direction != null ? "&#10148;" : "&nbsp;";
+    element.style.transform = `rotate(${(direction ?? 0) + 90}deg)`;
   });
 }
 
