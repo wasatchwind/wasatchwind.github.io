@@ -136,30 +136,39 @@ function formatShortTime(date) {
 /////////////////////////////////////////////
 function buildWindChart(stid, data, readingCount, altitude) {
   const requiredKeys = ["date_time", "wind_direction_set_1", "wind_speed_set_1", "wind_gust_set_1"];
+  const chartData = {};
 
-  // Ensure station data arrays are the correct length (6 or 12)
-  Object.keys(data).forEach(key => {
-    if (data[key].length < readingCount) {
-      const emptyArray = new Array(readingCount - data[key].length).fill(null);
-      data[key] = emptyArray.concat(data[key]);
-    } else data[key] = data[key].slice(-readingCount);
-  });
-
-  // Ensure all stations have wind direction, speed, and gust data, even if null
+  // 1. Copy and normalize arrays without mutating the original `data` object
   requiredKeys.forEach(key => {
-    if (!data[key]) data[key] = new Array(readingCount).fill(null);
-    data[key].push(data[key][data[key].length - 1]); // Duplicate last data point for main chart display (non-expandable heading)
+    let arr = Array.isArray(data[key]) ? [...data[key]] : [];
+
+    // Guard: if the source array already has the extra summary slot (readingCount + 1)
+    // where the last two items are identical, drop the extra copy before slicing
+    if (arr.length > readingCount && arr[arr.length - 1] === arr[arr.length - 2]) {
+      arr.pop();
+    }
+
+    // Pad front with nulls or trim to exact readingCount (e.g., 12)
+    if (arr.length < readingCount) {
+      arr = new Array(readingCount - arr.length).fill(null).concat(arr);
+    } else {
+      arr = arr.slice(-readingCount);
+    }
+
+    // Append 1 duplicate of the latest reading for the non-collapsible main row (13th item)
+    arr.push(arr[arr.length - 1]);
+    chartData[key] = arr;
   });
 
-  // Ensure all time stamps are converted from ISO string to date object
-  data.date_time = data.date_time.map(iso => new Date(iso));
+  // 2. Convert ISO strings to Date objects (null-safe so null padding doesn't become Jan 1, 1970)
+  const times = chartData.date_time.map(iso => (iso ? new Date(iso) : null));
 
-  // Round wind speed and gust speeds
-  const speedData = data.wind_speed_set_1.map(d => d === null ? "&nbsp;" : d < 0.5 ? "Calm" : Math.round(d));
-  const gustData = data.wind_gust_set_1.map(d => d === null ? "&nbsp;" : Math.round(d));
+  // 3. Round wind speed and gust speeds
+  const speedData = chartData.wind_speed_set_1.map(d => d === null ? "&nbsp;" : d < 0.5 ? "Calm" : Math.round(d));
+  const gustData = chartData.wind_gust_set_1.map(d => d === null ? "&nbsp;" : Math.round(d));
 
-  windChartTime(stid, data.date_time);
-  windChartDirection(stid, data.wind_direction_set_1);
+  windChartTime(stid, times);
+  windChartDirection(stid, chartData.wind_direction_set_1);
   windChartSpeed(stid, speedData, altitude);
   windChartGust(stid, gustData);
   windChartBarHeight(stid, speedData, gustData);
