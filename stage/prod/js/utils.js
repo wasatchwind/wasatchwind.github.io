@@ -454,15 +454,15 @@ function stationList() {
   const oldReadingSettingsDiv = document.getElementById("old-reading");
   oldReadingSettingsDiv.innerHTML = `
     <div class="border-bottom d-flex justify-content-between py-4">
-      <div class="display-3 text-info">Flag Old Readings</div>
-      <div class="align-items-center col-5 display-4 d-flex justify-content-between" id="old-reading-settings"></div>
+      <div class="display-3 text-info border">Flag Old Readings</div>
+      <div class="align-items-center col-5 display-4 d-flex justify-content-between border" id="old-reading-settings"></div>
     </div>`;
 
   const oldReadingSettingsOptions = document.getElementById("old-reading-settings");
 
   const options = [
-    { label: "1 hr", value: 1 },
-    { label: "2 hrs", value: 2 },
+    { label: "1h", value: 1 },
+    { label: "2h", value: 2 },
     { label: "Off", value: Infinity }
   ];
 
