@@ -470,7 +470,7 @@ function stationList() {
 
   // Function to build the old reading options on the user settings page
   function buildSettingsUIOldReadings() {
-    const baseBtnClass = "marquee-speed border px-4 py-2 rounded-5";
+    const baseBtnClass = "old-readings-settings border px-4 py-2 rounded-5";
     oldReadingSettingsOptions.innerHTML = options.map(s => `
     <div 
       class="${baseBtnClass} bg-dark fw-normal"
@@ -479,10 +479,9 @@ function stationList() {
     </div>`).join("");
 
     oldReadingSettingsOptions.addEventListener("click", (e) => {
-      const btn = e.target.closest(".marquee-speed");
+      const btn = e.target.closest(".old-readings-settings");
       if (!btn) return;
       setOption(+btn.dataset.option);
-      processSynoptic(data.timeSeries.STATION); // Silently/quietly update reading colors
     });
 
     setOption(currentOldReading);
@@ -493,11 +492,37 @@ function stationList() {
     currentOldReading = option;
     localStorage.setItem("oldreading", option);
 
-    oldReadingSettingsOptions.querySelectorAll(".marquee-speed").forEach(btn => {
+    oldReadingSettingsOptions.querySelectorAll(".old-readings-settings").forEach(btn => {
       btn.classList.toggle("bg-success", btn.dataset.option == option);
       btn.classList.toggle("fw-semibold", btn.dataset.option == option);
       btn.classList.toggle("bg-dark", btn.dataset.option != option);
       btn.classList.toggle("fw-normal", btn.dataset.option != option);
+    });
+
+    updateTimestampColors(currentOldReading);
+  }
+
+  function updateTimestampColors(thresholdHours) {
+    const maxAgeMinutes = Number(thresholdHours) * 60; // 60, 120, or Infinity
+    const now = new Date();
+    const currentMinutes = (now.getHours() % 12) * 60 + now.getMinutes();
+
+    // Select all station time elements (e.g., AMB-time-0, KSLC-time-12)
+    document.querySelectorAll('[id*="-time-"]').forEach(el => {
+      const match = el.textContent.trim().match(/^(\d{1,2}):(\d{2})/);
+      if (!match) return;
+
+      const rawHour = Number(match[1]);
+      const rawMin = Number(match[2]);
+      const readingMinutes = (rawHour % 12) * 60 + rawMin;
+
+      let ageMinutes = currentMinutes - readingMinutes;
+      if (ageMinutes < 0) ageMinutes += 720; // Handle 12:59 -> 1:00 rollover
+
+      const isOld = ageMinutes > maxAgeMinutes;
+
+      el.style.color = isOld ? "#fd9843" : "";
+      el.style.fontWeight = isOld ? "bold" : "";
     });
   }
 
