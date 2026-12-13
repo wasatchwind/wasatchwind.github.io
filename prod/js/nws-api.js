@@ -31,7 +31,7 @@ function processSoaringForecastPage(text) {
   const rateOfLift = firstMatch(/(?:maximum rate of lift|maximum lift).*?(\d{1,4}\s*ft\/min)/i);
   const topOfLift = numberMatch(/(?:Maximum height of thermals|top of the lift).*?([\d,]{4,5})/i);
   const srgHiTemp = numberMatch(/(?:Forecast maximum temperature|slc max temperature).*?(\d{2,3}(?:\.\d)?)/i);
-  const negative3Literal = firstMatch(/(?:height of the -3 thermal index|height of the -3 index).*?([\d,]+|[A-Za-z][^\r\n]*)/i);
+  const negative3Literal = firstMatch(/(?:height of the -3 thermal index|height of the -3 index).*?([\d,]+|[A-Za-z][^\r\n]*)/i).trim();
   const negative3 = /^\d[\d,]*$/.test(negative3Literal || "") ? Number(negative3Literal.replace(/,/g, "")) : negative3Literal;
 
   // New format only
