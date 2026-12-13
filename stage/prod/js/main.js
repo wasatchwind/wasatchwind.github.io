@@ -1,30 +1,23 @@
 "use strict";
 
 function main(data) {
-  MarqueeController.init(); // Initialize Marquee slider/ticker
+  MarqueeController.init();
 
-  // Sunset hour & current hour determine default navigation slider landing page:
-  // - Before 2pm = Today
-  // - Between 2pm and sunset hour = Now
-  // - Sunset hour+ = Tomorrow (nextDay)
-  // Sunset hour determines Area Forecast & Hourly Chart location (both potentially visible on 2 pages)
-  // Current hour determines visibility for Afternoon Surface Wind Images
-
-  const sunset = new Date(data.sunsetTime.sunset);
-  const roundedSunset = new Date(sunset.getTime() + 30000);
-  const sunsetHour = sunset.getHours();
   const now = new Date();
   const currentHour = now.getHours();
-  const tomorrowDate = new Date(now).setDate(now.getDate() + 1);
-  const tomorrowDay = new Intl.DateTimeFormat("en-US", { weekday: "short" }).format(tomorrowDate);
-  const navItems = ["Today", `${tomorrowDay}+`, "Settings", "Misc.", "GPS", "Cams", "Now"];
-  const nowPageHour = 14;
+  const tomorrow = new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1);
+  const tomorrowDay = new Intl.DateTimeFormat("en-US", { weekday: "short" }).format(tomorrow);
+
+  // Determine sunset hour & default navigation landing page
+  const sunset = !data.sunsetTime?.error && data.sunsetTime?.sunset ? new Date(data.sunsetTime.sunset) : null;
+  const sunsetHour = sunset ? sunset.getHours() : 18; // Fallback to 6pm default if sunset API fetch fails
   const isAfterSunset = currentHour >= sunsetHour;
-  const pageIdx = (() => {
-    if (currentHour < nowPageHour) return navItems.indexOf("Today");
-    if (isAfterSunset) return navItems.indexOf(`${tomorrowDay}+`);
-    return navItems.indexOf("Now");
-  })();
+  const displayedSunset = sunset
+    ? new Date(sunset.getTime() + 30000).toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit" }).replace(/\s*[AP]M$/i, "")
+    : "--";
+  const navItems = ["Today", `${tomorrowDay}+`, "Settings", "Misc.", "GPS", "Cams", "Now"];
+  const landingTab = currentHour < 14 ? "Today" : isAfterSunset ? `${tomorrowDay}+` : "Now";
+  const pageIdx = navItems.indexOf(landingTab);
 
   // Navigation slider
   const slider = buildNavSlider(pageIdx, navItems);
@@ -32,36 +25,33 @@ function main(data) {
   document.getElementById("topnav").addEventListener("click", (e) => {
     const button = e.target.closest(".clickable");
     if (!button) return;
-    const direction = button.dataset.direction;
-    sliderClickControls[direction]?.(); // Optional Chaining Operator (function only called if direction is "left" or "right")
+    sliderClickControls[button.dataset.direction]?.();
   });
 
-  // Determine forecast high temp from soaring forecast (Open Meteo as backup)
-  const { srgHiTemp, srgSoundingData } = processSoaringForecastPage(data.soaringForecast.productText); // nws-api.js
-  // const hiTempOpenMeteo = Math.round(data.openMeteo.daily.temperature_2m_max[0]);
-  const hiTemp = srgHiTemp ? srgHiTemp : hiTempOpenMeteo;
-  const windMapTime = new Date(data.windMapScreenshotMetadata.timeCreated).toLocaleString("en-US", { hour: "numeric", minute: "2-digit" }).toLowerCase();
+  // nws.js
+  const fallbackHiTemp = data.generalForecast?.properties?.periods?.[0]?.temperature ?? "--";
+  const { srgHiTemp, srgSoundingData } = !data.soaringForecast?.error ? processSoaringForecastPage(data.soaringForecast.productText) : {};
+  const hiTemp = srgHiTemp ?? fallbackHiTemp;
+  if (!data.generalForecast?.error) processGeneralForecast(data.generalForecast.properties.periods);
+  if (!data.areaForecast?.error) processAreaForecastPageAndHourlyChart(data.areaForecast.productText, isAfterSunset);
 
-  // Functions to process remaining data
-  processWindAloft(data.windAloft);                                                                       // wind-aloft.js
-  processAreaForecastPageAndHourlyChart(data.areaForecast.productText, isAfterSunset);                    // nws-api.js
-  processGeneralForecast(data.generalForecast.properties.periods);                                        // nws-api.js
-  processSynoptic(data.timeSeries.STATION);                                                               // timeseries.js
-  displayPersistentImages(windMapTime);                                                                   // utils.js
+  if (!data.windAloft?.error) processWindAloft(data.windAloft);                                                            // wind-aloft.js
+  if (!data.timeSeries?.error) processSynoptic(data.timeSeries.STATION);                                                   // timeseries.js
+  if (!data.windMapScreenshotMetadata?.error) displayPersistentImages(new Date(data.windMapScreenshotMetadata.timeCreated) // utils.js
+    .toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit" }).toLowerCase());
   if (currentHour > 6) {
-    displayAfternoonSurfaceWindImages(currentHour, sunsetHour, tomorrowDay);                              // utils.js
-    processSounding(srgSoundingData, data.sounding, hiTemp);                                              // sounding.js
+    displayAfternoonSurfaceWindImages(currentHour, sunsetHour, tomorrowDay);                                               // utils.js
+    if (!data.sounding?.error) processSounding(srgSoundingData, data.sounding, hiTemp);                                    // sounding.js
   }
 
-  // Populate sunset & high temp in the marquee and hide the loading spinner
-  document.getElementById("sunset").textContent = `${roundedSunset.getHours() % 12 || 12}:${String(roundedSunset.getMinutes()).padStart(2, '0')}`;
-  document.getElementById("hi-temp").textContent = `${hiTemp}`;
+  // Populate marquee info & reveal main app pages
+  document.getElementById("sunset").textContent = displayedSunset;
+  document.getElementById("hi-temp").textContent = hiTemp;
   document.getElementById("spinner").style.display = "none";
 
-  // Unhide main app nav pages last for smooth visual loading
-  const pageElIds = navItems.map(item => `${item.toLowerCase().replace(/.{3}\+/, "tomorrow")}-page`);
-  pageElIds.forEach(page => {
-    const element = document.getElementById(page);
-    element.style.display = "block";
+  const pageIds = ["today-page", "tomorrow-page", "settings-page", "misc.-page", "gps-page", "cams-page", "now-page"];
+  pageIds.forEach((id) => {
+    const el = document.getElementById(id);
+    if (el) el.style.display = "block";
   });
 }
