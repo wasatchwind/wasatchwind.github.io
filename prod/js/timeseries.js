@@ -1,6 +1,6 @@
 "use strict";
 
-function processSynoptic(data) {
+function processTimeseries(data) {
   const kslcDiv = {
     elementId: "KSLC-main",
     href: "https://www.weather.gov/wrh/timeseries?site=KSLC&hours=72",
@@ -167,8 +167,12 @@ function buildWindChart(stid, data, readingCount, altitude) {
   const speedData = chartData.wind_speed_set_1.map(d => d === null ? "&nbsp;" : d < 0.5 ? "Calm" : Math.round(d));
   const gustData = chartData.wind_gust_set_1.map(d => d === null ? "&nbsp;" : Math.round(d));
 
+  // 4. If wind speed and gust are both 0 or null then direction should be null also
+  const hasWind = (val) => typeof val === "number" && val > 0;
+  const directionData = chartData.wind_speed_set_1.map((dir, i) => (hasWind(speedData[i]) || hasWind(gustData[i])) ? dir : null);
+
   windChartTime(stid, times);
-  windChartDirection(stid, chartData.wind_direction_set_1);
+  windChartDirection(stid, directionData);
   windChartSpeed(stid, speedData, altitude);
   windChartGust(stid, gustData);
   windChartBarHeight(stid, speedData, gustData);

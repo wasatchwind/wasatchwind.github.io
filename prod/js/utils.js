@@ -1,15 +1,15 @@
 "use strict";
 
 // Table of contents
-// 1. DOM: IIFE build sticky top
-// 2. DOM: Marquee (+ all other marquee code)
-// 3. DOM: Afternoon surface wind images
-// 4. DOM: Settings > stations & Misc. pages
-// 5. DOM: Display all standard web-accessed and hosted images
-// 6. DOM: Function to create many standard DOM components
-// 7. Create navigation slider
-// 8. Functions for wind speed color & list of stations
-// 9. Old station reading settings
+// 1. IIFE build sticky top
+// 2. Marquee Controller
+// 3. Afternoon surface wind images
+// 4. IIFE Misc. page
+// 5. Display all standard web-accessed and hosted images
+// 6. Function that creates many standard DOM components
+// 7. User Settings
+// 8. Create navigation slider
+// 9. Functions for wind speed color & list of stations
 
 // 1. ///////////////////////////////////////////////////////////////////////////////////////////////
 // IIFE to immediately build HTML DOM for sticky top (title/heading, top navigation) and cams page //
@@ -51,16 +51,15 @@
   });
 })();
 
-// 2. /////////////////////////////////////////////////
-// Marquee: HTML DOM, controller, and user settings) //
-///////////////////////////////////////////////////////
+// 2. ////////////////////////////////////////////////
+// Marquee: HTML DOM, controller, and user settings //
+//////////////////////////////////////////////////////
 const MarqueeController = (() => {
-
   // DOM Setup - Marquee slider/ticker
   const marqueeDiv = document.getElementById("marquee");
   marqueeDiv.className = "display-5 keen-slider";
 
-  const row = (content) => `<div class="d-flex justify-content-center">${content}</div>`; // Reused class
+  const row = (content) => `<div class="d-flex justify-content-center">${content}</div>`;
   const tickers = [
     { topRow: "-3 Index", bottomRow: `<div id="negative3"></div>` },
     { topRow: "Top of Lift", bottomRow: `<div id="top-of-lift"></div>` },
@@ -77,68 +76,36 @@ const MarqueeController = (() => {
       ${t.bottomRow}
     </div>`).join("");
 
-  // DOM Setup - Marquee speed settings
-  const marqueeSettingsDiv = document.getElementById("marquee-speed");
-  marqueeSettingsDiv.innerHTML = `
-    <div class="border-bottom d-flex justify-content-between py-4">
-      <div class="display-3 text-info">Marquee Speed</div>
-      <div class="align-items-center col-7 display-4 d-flex justify-content-between" id="marquee-settings"></div>
-    </div>`;
-
-  const marqueeSettingsSpeeds = document.getElementById("marquee-settings");
-
-  // Create the Marquee
-  const speeds = [
-    { label: "Slow", value: 4000 },
-    { label: "Medium", value: 1000 },
-    { label: "Fast", value: 500 }
-  ];
-
-  let currentSpeed = Number(localStorage.getItem("marquee")) || speeds[1].value;
-
+  let currentSpeed = Number(localStorage.getItem("marquee")) || 1000;
   const animate = (m) => m.moveToIdx(m.track.details.abs + 1, true, { duration: currentSpeed, easing: t => t });
-  const options = {
+  const marquee = new KeenSlider("#marquee", {
     loop: true,
     slides: { perView: 4 },
-    created: (m) => animate(m),
+    created: animate,
     updated: animate,
-    animationEnded: animate
-  };
-  const marquee = new KeenSlider("#marquee", options);
+    animationEnded: animate,
+  });
 
-  // Function to build the Marquee speed options on the user settings page
-  function buildSettingsUI() {
-    const baseBtnClass = "marquee-speed border px-4 py-2 rounded-5";
-    marqueeSettingsSpeeds.innerHTML = speeds.map(s => `
-    <div 
-      class="${baseBtnClass} bg-dark fw-normal"
-      data-speed="${s.value}">
-      ${s.label}
-    </div>`).join("");
-
-    marqueeSettingsSpeeds.addEventListener("click", (e) => {
-      const btn = e.target.closest(".marquee-speed");
-      if (!btn) return;
-      setSpeed(+btn.dataset.speed);
-    });
-
-    setSpeed(currentSpeed);
-  }
-
-  // Function to set the Marquee speed based on user selection or default
-  function setSpeed(speed) {
-    currentSpeed = speed;
-    localStorage.setItem("marquee", speed);
-    animate(marquee);
-
-    marqueeSettingsSpeeds.querySelectorAll(".marquee-speed").forEach(btn => {
-      btn.classList.toggle("bg-success", btn.dataset.speed == speed);
-      btn.classList.toggle("fw-semibold", btn.dataset.speed == speed);
-      btn.classList.toggle("bg-dark", btn.dataset.speed != speed);
-      btn.classList.toggle("fw-normal", btn.dataset.speed != speed);
+  function init() {
+    createPillSetting({
+      containerId: "marquee-speed",
+      title: "Marquee Speed",
+      storageKey: "marquee",
+      colClass: "col-7",
+      defaultValue: 1000,
+      options: [
+        { label: "Slow", value: 4000 },
+        { label: "Medium", value: 1000 },
+        { label: "Fast", value: 500 },
+      ],
+      onChange: (speed) => {
+        currentSpeed = speed;
+        animate(marquee);
+      },
     });
   }
-  return { init: buildSettingsUI, setSpeed }; // Initialized with MarqueeController.init(); on main.js in main()
+
+  return { init };
 })();
 
 // 3. /////////////////////////////
@@ -167,53 +134,9 @@ function displayAfternoonSurfaceWindImages(currentHour, sunsetHour, nextDay) { /
     </div>`;
 }
 
-// 4. /////////////////////////////////////////
-// Settings page (station list) & Misc. page //
-///////////////////////////////////////////////
-(function buildStationSettings() { // IIFE to build station settings toggle on/off list for the user Settings page
-  const container = document.getElementById("stations-displayed");
-  container.className = "display-3 py-4 text-start";
-  container.innerHTML = "Display Station Charts:";
-
-  stationList().forEach(station => {
-    const row = document.createElement("div");
-    row.className = "border-bottom d-flex justify-content-between py-4";
-    row.innerHTML = `
-      <div class="ms-5 ps-5 text-info text-start">${station.name}</div>
-      <div class="form-check form-switch">
-        <input class="form-check-input" type="checkbox" id="${station.id}-toggle">
-      </div>`;
-
-    container.appendChild(row);
-
-    const toggleEl = row.querySelector(`#${station.id}-toggle`);
-    let state = localStorage.getItem(station.id) || "on"; // Default is "on"
-    toggleEl.checked = state === "on";
-
-    toggleEl.addEventListener("change", () => {
-      const newState = toggleEl.checked ? "on" : "off";
-      localStorage.setItem(station.id, newState);
-      stationSetToggle(station.id, newState);
-    });
-  });
-
-  const synopticLink = document.createElement("div");
-  synopticLink.innerHTML = `
-    <div class="d-flex display-6 justify-content-center mt-4">
-      <div class="text-secondary fw-semibold me-3">Weather station data from</div>
-      <a class="text-warning" href="https://synopticdata.com/">Synoptic</a>
-    </div>`;
-  container.appendChild(synopticLink);
-})();
-
-function stationSetToggle(id, state) {
-  localStorage.setItem(id, state);
-
-  // visibility logic
-  const stationEl = document.getElementById(`${id}-main`);
-  if (stationEl) stationEl.style.display = state === "off" ? "none" : "";
-}
-
+// 4. ///////////////
+// IIFE Misc. page //
+/////////////////////
 (function buildMiscPageItems() { // IIFE to build standard DOM components for the Misc. page
   const unitsContent = `
     <div class="text-info">Units:</div>
@@ -225,7 +148,7 @@ function stationSetToggle(id, state) {
     <br>
     <div class="text-info">Wind Aloft Data Model:</div>
     <div>
-      <a href="https://rapidrefresh.noaa.gov/hrrr/" target="_blank">
+      <a href="https://noaa.gov" target="_blank">
         <div class="text-warning">HRRR GRIB2 AGL</div>
       </a>
       <div>AGL instead of pressure levels for Wasatch mountain terrain forecast</div>
@@ -242,7 +165,7 @@ function stationSetToggle(id, state) {
     <br>
     <div>Wasatch Wind is free! I maintain it as a hobby but it takes time - donations are welcome!</div>
     <br>
-    <a href="https://venmo.com/u/Matt-Hansonx" target="_blank">
+    <a href="https://venmo.com" target="_blank">
       <div class="d-flex justify-content-center">
         <div class="d-flex">
           <div>Venmo:&nbsp;</div>
@@ -365,28 +288,159 @@ function displayPersistentImages(windMapTime) { // Images independent of conditi
 function standardHtmlComponent({ elementId, title, href, src, style }) {
   style = style || "bg-dark border display-6 font-monospace ps-2 rounded-4 text-start";
   const isImgSrc = src?.startsWith("http") || src?.startsWith("prod");
-  const [content, imgSrc] = isImgSrc ? ["", src] : [src ?? "", null];
+  let imgOrDiv;
+  if (isImgSrc) {
+    const url = new URL(src, document.baseURI);
+    url.searchParams.set("_cb", Date.now());
+    imgOrDiv = `<img class="rounded-4 w-100" src="${url.href}">`;
+  } else imgOrDiv = `<div class="${style}">${src ?? ""}</div>`;
 
-  // Add a unique query parameter to encourage a fresh image fetch (helps cache bust on iPhones using Chrome)
-  const freshImgSrc = imgSrc ? (() => {
-    const url = new URL(imgSrc, document.baseURI);
-    url.searchParams.set("_cb", Date.now().toString());
-    return url.href;
-  })() : null;
-
-  const imgOrDiv = freshImgSrc ? `<img class="rounded-4 w-100" src="${imgSrc}">` : `<div class="${style}">${content}</div>`;
-  const link = href ? { hrefLine: `<a href="${href}" target="_blank">`, closure: "</a>" } : { hrefLine: "", closure: "" };
-
-  document.getElementById(`${elementId}`).innerHTML = `
+  const link = href ? { start: `<a href="${href}" target="_blank">`, end: "</a>" } : { start: "", end: "" };
+  document.getElementById(elementId).innerHTML = `
     <div class="mb-4">
-      ${link.hrefLine}
+      ${link.start}
         <div class="display-3 text-info">${title}</div>
         ${imgOrDiv}
-      ${link.closure}
+      ${link.end}
     </div>`;
 }
 
-// 7. //////////////////////////////////////////
+// 7. /////////////
+// User settings //
+///////////////////
+function renderSettingRow(container, label, controlHtml, labelClass = "display-3 text-info") {
+  const row = document.createElement("div");
+  row.className = "border-bottom d-flex justify-content-between py-4";
+  row.innerHTML = `
+    <div class="${labelClass}">${label}</div>
+    ${controlHtml}`;
+  container.appendChild(row);
+  return row;
+}
+
+function createPillSetting({ containerId, title, storageKey, options, defaultValue, colClass = "col-7", onChange }) {
+  const container = document.getElementById(containerId);
+  container.innerHTML = "";
+
+  const row = renderSettingRow(container, title,
+    `<div class="align-items-center ${colClass} display-4 d-flex justify-content-between"></div>`
+  );
+  const optionsEl = row.lastElementChild;
+  const saved = localStorage.getItem(storageKey);
+  const initialValue = saved !== null ? Number(saved) : defaultValue;
+
+  optionsEl.innerHTML = options.map(opt => `
+    <div
+      class="setting-pill border px-4 py-2 rounded-5 bg-dark fw-normal"
+      role="button"
+      tabindex="0"
+      style="cursor: pointer;"
+      data-value="${opt.value}">
+      ${opt.label}
+    </div>`).join("");
+
+  function selectValue(val) {
+    localStorage.setItem(storageKey, val);
+
+    optionsEl.querySelectorAll(".setting-pill").forEach(btn => {
+      const isSelected = Number(btn.dataset.value) === val;
+      btn.classList.toggle("bg-success", isSelected);
+      btn.classList.toggle("fw-semibold", isSelected);
+      btn.classList.toggle("bg-dark", !isSelected);
+      btn.classList.toggle("fw-normal", !isSelected);
+    });
+
+    onChange?.(val);
+  }
+
+  optionsEl.addEventListener("click", (e) => {
+    const btn = e.target.closest(".setting-pill");
+    if (btn) selectValue(Number(btn.dataset.value));
+  });
+
+  selectValue(initialValue);
+}
+
+function createToggleSetting({ container, label, storageKey, defaultState = "on", labelClass, onChange }) {
+  const isChecked = (localStorage.getItem(storageKey) ?? defaultState) === "on";
+  const row = renderSettingRow(container, label,
+    `<div class="form-check form-switch">
+      <input class="form-check-input" type="checkbox" ${isChecked ? "checked" : ""}>
+    </div>`,
+    labelClass
+  );
+
+  row.querySelector("input").addEventListener("change", (e) => {
+    const newState = e.target.checked ? "on" : "off";
+    localStorage.setItem(storageKey, newState);
+    onChange?.(newState);
+  });
+}
+
+function updateTimestampColors(thresholdHours) {
+  const cutoffMs = Number(thresholdHours) * 60 * 60 * 1000;
+  const nowMs = Date.now();
+
+  document.querySelectorAll('[id*="-time-"]').forEach(el => {
+    const readingMs = Number(el.dataset.time);
+    if (!readingMs || Number.isNaN(readingMs)) return;
+
+    const isOld = nowMs - readingMs > cutoffMs;
+    el.style.color = isOld ? "#fd9843" : "";
+    el.style.fontWeight = isOld ? "bold" : "";
+  });
+}
+
+const PILL_SETTINGS = [
+  {
+    containerId: "old-reading",
+    title: "Highlight Old Readings",
+    storageKey: "oldreading",
+    colClass: "col-5",
+    defaultValue: Infinity,
+    options: [
+      { label: "1h", value: 1 },
+      { label: "2h", value: 2 },
+      { label: "Off", value: Infinity },
+    ],
+    onChange: updateTimestampColors,
+  },
+];
+
+PILL_SETTINGS.forEach(createPillSetting);
+
+function stationSetToggle(id, state) {
+  localStorage.setItem(id, state);
+  const stationEl = document.getElementById(`${id}-main`);
+  if (stationEl) stationEl.style.display = state === "off" ? "none" : "";
+}
+
+// IIFE immediately build settings for station on/off toggles
+(function buildStationSettings() {
+  const container = document.getElementById("stations-displayed");
+  container.className = "display-3 py-4 text-start";
+  container.innerHTML = "Display Station Charts:";
+
+  stationList().forEach(station => {
+    createToggleSetting({
+      container,
+      label: station.name,
+      storageKey: station.id,
+      labelClass: "ms-5 ps-5 text-info text-start",
+      onChange: (state) => stationSetToggle(station.id, state),
+    });
+  });
+
+  const synopticLink = document.createElement("div");
+  synopticLink.innerHTML = `
+    <div class="d-flex display-6 justify-content-center mt-4">
+      <div class="text-secondary fw-semibold me-3">Weather station data from</div>
+      <a class="text-warning" href="https://synopticdata.com">Synoptic</a>
+    </div>`;
+  container.appendChild(synopticLink);
+})();
+
+// 8. //////////////////////////////////////////
 // Set up page navigation swipe/scroll slider //
 ////////////////////////////////////////////////
 function buildNavSlider(initialNav, navItems) {
@@ -413,7 +467,7 @@ function buildNavSlider(initialNav, navItems) {
   }
 }
 
-// 8. /////////////////////////////////////////
+// 9. /////////////////////////////////////////
 // Wind speed color & station list utilities //
 ///////////////////////////////////////////////
 // Returns wind speed color/s based on altitude (array returns array, single speed likewise): synoptic.js & wind-aloft.js
@@ -430,7 +484,7 @@ function windSpeedColor(speeds, altitude) {
   return isArray ? colors : colors[0];
 }
 
-// Used for user settings page (main.js) and station wind charts (synoptic.js), alphabetical order by name, id matched to Synoptic station id
+// Used for user settings page (main.js) and station wind charts (timeseries.js), alphabetical order by name, id matched to Synoptic station id
 function stationList() {
   return [
     { name: "Alta Baldy", id: "AMB" },
@@ -438,90 +492,10 @@ function stationList() {
     { name: "Clayton Peak", id: "BRW" },
     { name: "Hidden Peak", id: "HDP" },
     { name: "Ogden Peak", id: "OGP" },
-    { name: "Olypmus Cove", id: "UTOLY" },
+    { name: "Olympus Cove", id: "UTOLY" },
     { name: "Parleys Mouth", id: "UT5" },
     { name: "Pepperwood", id: "D6120" },
     { name: "Reynolds Peak", id: "REY" },
     { name: "Southside", id: "FPS" }
   ];
 }
-
-// 9. ////////////////////////////
-// Old station reading settings //
-//////////////////////////////////
-(() => {
-  const DEFAULT_OLD_READING = Infinity;
-
-  // DOM Setup - old reading settings
-  const oldReadingSettingsDiv = document.getElementById("old-reading");
-  oldReadingSettingsDiv.innerHTML = `
-    <div class="border-bottom d-flex justify-content-between py-4">
-      <div class="display-3 text-info">Highlight Old Readings</div>
-      <div class="align-items-center col-5 display-4 d-flex justify-content-between" id="old-reading-settings"></div>
-    </div>`;
-
-  const oldReadingSettingsOptions = document.getElementById("old-reading-settings");
-
-  const options = [
-    { label: "1h", value: 1 },
-    { label: "2h", value: 2 },
-    { label: "Off", value: Infinity }
-  ];
-
-  // Read saved value; only fall back to default if nothing is saved yet
-  const saved = localStorage.getItem("oldreading");
-  let currentOldReading = saved !== null ? Number(saved) : DEFAULT_OLD_READING;
-
-  function buildSettingsUIOldReadings() {
-    const baseBtnClass = "old-readings-settings border px-4 py-2 rounded-5";
-    oldReadingSettingsOptions.innerHTML = options.map(s => `
-      <div 
-        class="${baseBtnClass} bg-dark fw-normal"
-        role="button"
-        tabindex="0"
-        style="cursor: pointer;"
-        data-option="${s.value}">
-        ${s.label}
-      </div>`).join("");
-
-    oldReadingSettingsOptions.addEventListener("click", (e) => {
-      const btn = e.target.closest(".old-readings-settings");
-      if (!btn) return;
-      setOption(Number(btn.dataset.option));
-    });
-
-    setOption(currentOldReading);
-  }
-
-  function setOption(option) {
-    currentOldReading = option;
-    localStorage.setItem("oldreading", option);
-
-    oldReadingSettingsOptions.querySelectorAll(".old-readings-settings").forEach(btn => {
-      const isSelected = Number(btn.dataset.option) === option;
-      btn.classList.toggle("bg-success", isSelected);
-      btn.classList.toggle("fw-semibold", isSelected);
-      btn.classList.toggle("bg-dark", !isSelected);
-      btn.classList.toggle("fw-normal", !isSelected);
-    });
-
-    updateTimestampColors(currentOldReading);
-  }
-
-  function updateTimestampColors(thresholdHours) {
-    const cutoffMs = Number(thresholdHours) * 60 * 60 * 1000;
-    const nowMs = Date.now();
-
-    document.querySelectorAll('[id*="-time-"]').forEach(el => {
-      const readingMs = Number(el.dataset.time);
-      if (!readingMs || Number.isNaN(readingMs)) return;
-
-      const isOld = nowMs - readingMs > cutoffMs;
-
-      el.style.color = isOld ? "#fd9843" : "";
-      el.style.fontWeight = isOld ? "bold" : "";
-    });
-  }
-
-  buildSettingsUIOldReadings();
-})();

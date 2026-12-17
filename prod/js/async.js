@@ -1,5 +1,6 @@
 "use strict";
 
+const progressEl = document.getElementById("progress");
 const dataSources = [
   { name: "windAloft", url: "https://e9b6ls8sb9.execute-api.us-east-1.amazonaws.com/forecast", displayName: "Wind Aloft" },
   { name: "windMapScreenshotMetadata", url: "https://storage.googleapis.com/storage/v1/b/wasatch-wind-static/o/wind-map-save.png", displayName: "Wind Map" },
@@ -11,93 +12,75 @@ const dataSources = [
   { name: "soaringForecast", url: "https://api.weather.gov/products/types/SRG/locations/SLC/latest", displayName: "SRG" },
 ];
 
-function buildApiUrl(baseUrl, params) {
-  const url = new URL(baseUrl);
-  url.search = new URLSearchParams(Object.entries(params).map(([k, v]) => [k, Array.isArray(v) ? v.join(",") : v]));
-  console.log(url.toString());
-  return url.toString();
-}
-
 function filterPastWindAloftHours(windAloft) {
-  if (!windAloft || windAloft.error) return windAloft;
-
-  const currentHourStart = new Date();
-  currentHourStart.setMinutes(0, 0, 0);
-
-  const filterList = (list) =>
-    Array.isArray(list)
-      ? list.filter((item) => new Date(item.valid_time_utc) >= currentHourStart)
-      : list;
+  if (!windAloft?.short_forecast && !windAloft?.extended_forecast) return windAloft;
+  const currentHourStartMs = new Date().setMinutes(0, 0, 0);
+  const filterForecast = (forecast) => {
+    if (!Array.isArray(forecast?.hourly_forecast)) return forecast;
+    return {
+      ...forecast,
+      hourly_forecast: forecast.hourly_forecast.filter((item) => Date.parse(item.valid_time_utc) >= currentHourStartMs)
+    };
+  };
 
   return {
     ...windAloft,
-    short_forecast: windAloft.short_forecast
-      ? {
-        ...windAloft.short_forecast,
-        hourly_forecast: filterList(windAloft.short_forecast.hourly_forecast),
-      }
-      : windAloft.short_forecast,
-    extended_forecast: windAloft.extended_forecast
-      ? {
-        ...windAloft.extended_forecast,
-        hourly_forecast: filterList(windAloft.extended_forecast.hourly_forecast),
-      }
-      : windAloft.extended_forecast,
+    short_forecast: filterForecast(windAloft.short_forecast),
+    extended_forecast: filterForecast(windAloft.extended_forecast),
   };
 }
 
 async function fetchWithCache(source) {
-  const hasLocalStorage = localStorage.getItem(source.name);
-  const cached = hasLocalStorage ? JSON.parse(hasLocalStorage) : null;
-  const headers = cached?.etag ? { "If-None-Match": cached.etag } : undefined;
+  let cached = null;
   try {
-    const res = await fetch(source.url, { headers, cache: "no-store" });
-    if (res.status === 304) { // ETag 304: data hasn't changed
-      if (cached) return cached.data;
-      return { error: true };
+    const hasLocalStorage = localStorage.getItem(source.name);
+    cached = hasLocalStorage ? JSON.parse(hasLocalStorage) : null;
+    const headers = cached?.etag ? { "If-None-Match": cached.etag } : undefined;
+    const res = await fetch(source.url, {
+      headers,
+      cache: "no-store",
+      signal: AbortSignal.timeout(10000), // Abort if request takes longer than 10s
+    });
+    if (res.status === 304) {
+      if (cached) return { data: cached.data, stale: false };
+      throw new Error(`Received 304 for ${source.name} with no local cache`);
     }
-    let data;
-    try {
-      const text = await res.text();
-      data = text ? JSON.parse(text) : null;
-    } catch (error) {
-      throw new Error(`Invalid JSON response from ${source.name}`);
-    }
+    if (!res.ok) throw new Error(`HTTP ${res.status} from ${source.name}`);
+
+    const text = await res.text();
+    const data = text ? JSON.parse(text) : null;
     const etag = res.headers.get("etag");
-    if (etag) localStorage.setItem(source.name, JSON.stringify({ data, etag, timestamp: Date.now() }));
-    return data;
+    if (etag && data) localStorage.setItem(source.name, JSON.stringify({ data, etag, timestamp: Date.now() }));
+
+    return { data, stale: false };
   } catch (error) {
     console.error(`API error: ${source.name}`, error);
-    if (cached) return cached.data;
-    return { error: true };
+    if (cached) return { data: cached.data, stale: true };
+    throw error;
   }
 }
 
 function renderLoadingStatus(statusMap) {
-  const progressEl = document.getElementById("progress");
-  if (!progressEl) return;
-  progressEl.innerHTML = Object.entries(statusMap).map(([displayName, status]) => {
-    return `
+  progressEl.innerHTML = Object.entries(statusMap)
+    .map(([displayName, status]) => `
       <div class="d-flex justify-content-center my-2">
         <div class="col-5 text-end">${displayName}</div>
         <div class="mx-4">|</div>
         <div class="col-5 text-start">${status}</div>
-      </div>`;
-  }).join("");
+      </div>`
+    ).join("");
 }
 
 async function fetchData() {
-  const statusMap = {};
-  dataSources.forEach((source) => { statusMap[source.displayName] = "Fetching..."; });
+  const statusMap = Object.fromEntries(dataSources.map((source) => [source.displayName, "Fetching..."]));
   renderLoadingStatus(statusMap);
-
   const results = await Promise.allSettled(
     dataSources.map(async (source) => {
       try {
-        const result = await fetchWithCache(source);
-        statusMap[source.displayName] = "100%";
+        const { data, stale } = await fetchWithCache(source);
+        statusMap[source.displayName] = stale ? "Cached" : "100%";
         renderLoadingStatus(statusMap);
-        return result;
+        return data;
       } catch (error) {
         statusMap[source.displayName] = "error";
         renderLoadingStatus(statusMap);
@@ -108,15 +91,12 @@ async function fetchData() {
 
   const data = {};
   results.forEach((result, i) => {
-    const name = dataSources[i].name;
+    const { name } = dataSources[i];
     if (result.status === "fulfilled") {
       data[name] = name === "windAloft"
-        ? filterPastWindAloftHours(result.value)
-        : result.value;
-    } else {
-      console.error(`Fetch failed: ${name}`, result.reason);
-      data[name] = { error: true };
-    }
+          ? filterPastWindAloftHours(result.value)
+          : result.value;
+    } else data[name] = { error: true };
   });
   return data;
 }
