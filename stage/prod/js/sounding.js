@@ -51,17 +51,7 @@ function processSounding(srgSoundingData, kslcSoundingData, hiTemp) {
         <div class="collapse display-6 fw-semibold text-danger" id="out-of-range"></div>
         <div class="d-flex display-3 fw-semibold justify-content-around py-3 border-bottom">
           <div class="text-secondary" id="d3-clear">Reset</div>
-          <input 
-            class="bg-dark border border-2 border-warning rounded-4 text-center text-warning" 
-            style="font-size: 28px; width: 130px; line-height: 1.2;"
-            type="number" 
-            inputmode="numeric" 
-            pattern="[0-9]*" 
-            enterkeyhint="done"
-            min="0" 
-            max="109" 
-            placeholder="&deg; F" 
-            id="user-temp">
+          <input class="bg-dark border border-2 border-warning rounded-4 text-center text-warning" type="number" min="0" max="109" placeholder="&deg; F" id="user-temp">
           <div class="text-secondary" id="d3-update">Enter</div>
         </div>
       </div>
@@ -96,7 +86,6 @@ function processSounding(srgSoundingData, kslcSoundingData, hiTemp) {
   const userTempInputEl = document.getElementById("user-temp");
   const clearBtnEl = document.getElementById("d3-clear");
   const updateBtnEl = document.getElementById("d3-update");
-  const kslcChartContainer = document.getElementById("kslc-sounding");
 
   function setButtonState(el, isActive) {
     el.classList.toggle("text-warning", isActive);
@@ -104,41 +93,21 @@ function processSounding(srgSoundingData, kslcSoundingData, hiTemp) {
     el.classList.toggle("clickable", isActive);
   }
 
-  function submitTemp() {
-    if (userTempInputEl.value.trim() === "") return;
-
-    chart.update(Number(userTempInputEl.value));
-    setButtonState(updateBtnEl, false);
-
-    // Dismiss mobile keypad
-    userTempInputEl.blur();
-
-    // Wait briefly for iOS keyboard close animation, then scroll chart cleanly into view
-    setTimeout(() => {
-      kslcChartContainer.scrollIntoView({ behavior: "smooth", block: "nearest" });
-    }, 150);
-  }
-
   userTempInputEl.addEventListener("input", () => {
     setButtonState(updateBtnEl, userTempInputEl.value.trim() !== "");
   });
 
-  // Allow submitting directly via the mobile keyboard's "Done" / "Go" key
-  userTempInputEl.addEventListener("keydown", (e) => {
-    if (e.key === "Enter") {
-      e.preventDefault();
-      submitTemp();
-    }
-  });
-
   clearBtnEl.addEventListener("click", () => {
     chart.reset();
-    userTempInputEl.blur();
     setButtonState(clearBtnEl, false);
     setButtonState(updateBtnEl, false);
   });
 
-  updateBtnEl.addEventListener("click", submitTemp);
+  updateBtnEl.addEventListener("click", () => {
+    if (userTempInputEl.value.trim() === "") return;
+    chart.update(Number(userTempInputEl.value));
+    setButtonState(updateBtnEl, false); // Input clears on update, so disable Enter again
+  });
 
 }
 
@@ -369,7 +338,7 @@ function buildSoundingChart(id, data, hiTemp, liftParams) {
     .attr("x", x(113))
     .attr("y", y(19))
     .text(`Top of Lift: ${liftParams.topOfLiftAltFt < surfaceAlt * 1000 ? tol : Math.round(liftParams.topOfLiftAltFt).toLocaleString()} `);
-
+  
   const neg3Legend = svg.append("text") // -3 Index
     .attr("class", "legend-label-upper")
     .attr("text-anchor", "end")
