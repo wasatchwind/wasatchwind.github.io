@@ -49,10 +49,21 @@ function processSounding(srgSoundingData, kslcSoundingData, hiTemp) {
         </a>
         <div class="border-top border-2 display-4 my-4">Visualize Other Thermal Temps:</div>
         <div class="collapse display-6 fw-semibold text-danger" id="out-of-range"></div>
-        <div class="d-flex display-3 fw-semibold justify-content-around py-3 text-warning border-bottom">
-          <div class="clickable" id="d3-clear">Reset</div>
-          <input class="bg-dark border border-2 border-warning rounded-4 text-center text-warning" type="number" min="0" max="109" placeholder="&deg; F" id="user-temp">
-          <div class="clickable" id="d3-update">Enter</div>
+        <div class="d-flex display-3 fw-semibold justify-content-around py-3 border-bottom">
+          <div class="text-secondary" id="d3-clear">Reset</div>
+            <input 
+              class="bg-dark border border-2 border-warning rounded-4 text-center text-warning" 
+              style="font-size: 1.5rem; width: 120px;"
+              type="number" 
+              inputmode="numeric" 
+              pattern="[0-9]*" 
+              enterkeyhint="done"
+              min="0" 
+              max="109" 
+              placeholder="&deg; F" 
+              id="user-temp">
+          <div class="text-secondary" id="d3-update">Enter</div>
+        </div>
       </div>
     </div>`;
 
@@ -60,7 +71,9 @@ function processSounding(srgSoundingData, kslcSoundingData, hiTemp) {
 
   const surfaceAltFt = 4229;
   const kslcSoundingLiftParams = getKslcSoundingLiftParams(kslcSoundingData, hiTemp);
-  const negative3 = kslcSoundingLiftParams.negative3AltFt ? Math.round(kslcSoundingLiftParams.negative3AltFt).toLocaleString() : "Ø";
+  const negative3 = kslcSoundingLiftParams.negative3AltFt && kslcSoundingLiftParams.negative3AltFt > 4226
+    ? Math.round(kslcSoundingLiftParams.negative3AltFt).toLocaleString()
+    : "Ø";
   const tol = kslcSoundingLiftParams.negative3AltFt && !kslcSoundingLiftParams.topOfLiftAltFt ? ">20k" : "Ø";
   const topOfLift = kslcSoundingLiftParams.topOfLiftAltFt < surfaceAltFt ? tol : Math.round(kslcSoundingLiftParams.topOfLiftAltFt).toLocaleString();
 
@@ -81,8 +94,52 @@ function processSounding(srgSoundingData, kslcSoundingData, hiTemp) {
 
   // Listeners for KSLC sounding chart user input
   const userTempInputEl = document.getElementById("user-temp");
-  document.getElementById("d3-clear").addEventListener("click", () => { chart.reset() });
-  document.getElementById("d3-update").addEventListener("click", () => { chart.update(Number(userTempInputEl.value)) });
+  const clearBtnEl = document.getElementById("d3-clear");
+  const updateBtnEl = document.getElementById("d3-update");
+  const kslcChartContainer = document.getElementById("kslc-sounding");
+
+  function setButtonState(el, isActive) {
+    el.classList.toggle("text-warning", isActive);
+    el.classList.toggle("text-secondary", !isActive);
+    el.classList.toggle("clickable", isActive);
+  }
+
+  function submitTemp() {
+    if (userTempInputEl.value.trim() === "") return;
+
+    chart.update(Number(userTempInputEl.value));
+    setButtonState(updateBtnEl, false);
+
+    // Dismiss mobile keypad
+    userTempInputEl.blur();
+
+    // Wait briefly for iOS keyboard close animation, then scroll chart cleanly into view
+    setTimeout(() => {
+      kslcChartContainer.scrollIntoView({ behavior: "smooth", block: "nearest" });
+    }, 150);
+  }
+
+  userTempInputEl.addEventListener("input", () => {
+    setButtonState(updateBtnEl, userTempInputEl.value.trim() !== "");
+  });
+
+  // Allow submitting directly via the mobile keyboard's "Done" / "Go" key
+  userTempInputEl.addEventListener("keydown", (e) => {
+    if (e.key === "Enter") {
+      e.preventDefault();
+      submitTemp();
+    }
+  });
+
+  clearBtnEl.addEventListener("click", () => {
+    chart.reset();
+    userTempInputEl.blur();
+    setButtonState(clearBtnEl, false);
+    setButtonState(updateBtnEl, false);
+  });
+
+  updateBtnEl.addEventListener("click", submitTemp);
+
 }
 
 // Function to convert Celsius to Fahrenheit
@@ -318,7 +375,9 @@ function buildSoundingChart(id, data, hiTemp, liftParams) {
     .attr("text-anchor", "end")
     .attr("x", x(113))
     .attr("y", y(17))
-    .text(`-3 Index: ${!liftParams.negative3AltFt || liftParams.negative3AltFt === "None" ? "Ø" : Math.round(liftParams.negative3AltFt).toLocaleString()} `);
+    .text(`-3 Index: ${!liftParams.negative3AltFt || liftParams.negative3AltFt === "None" || liftParams.negative3AltFt < 4226
+      ? "Ø"
+      : Math.round(liftParams.negative3AltFt).toLocaleString()} `);
 
   const hiTempLegend = svg.append("text") // Max surface air temp
     .attr("class", "legend-label-upper")
@@ -395,39 +454,50 @@ function buildSoundingChart(id, data, hiTemp, liftParams) {
       currentTemp = newTemp;
       userTempInputEl.value = null;
       outOfRangeEl.style.display = "none";
-      drawUserInput(currentTemp);
+      drawUserInput(currentTemp, false);
     },
     reset() {
+      if (currentTemp === initialTemp) return; // Do nothing if already at original state
       currentTemp = initialTemp;
       userTempInputEl.value = null;
       outOfRangeEl.style.display = "none";
-      drawUserInput(currentTemp);
+      drawUserInput(currentTemp, true); // Pass true to bypass range check
     }
   };
+
 
   ////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////
   // Helper function to update/reset chart with user temp input. 5 elements: dalrLine, neg3Line, neg3Label, tolCircle, tolLabel //
   ////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////
 
-  function drawUserInput(temp) {
-    const surfaceTemp = celsiusToF(data[0].Temp_c)
+  function drawUserInput(temp, isReset = false) {
+    const surfaceTemp = celsiusToF(data[0].Temp_c);
     const liftParams = getKslcSoundingLiftParams(data, temp);
 
-    if (temp < surfaceTemp || liftParams.negative3AltFt > 20000) {
+    // Only enforce range limits on manual user updates, not on reset
+    if (!isReset && (temp < surfaceTemp || liftParams.negative3AltFt > 20000)) {
+      currentTemp = initialTemp; // Keeps currentTemp accurate if chart hasn't changed
       outOfRangeEl.textContent = `${temp}° out of range`;
       outOfRangeEl.style.display = "block";
       userTempInputEl.value = null;
       return;
     }
 
+    if (!isReset) {
+      const clearBtnEl = document.getElementById("d3-clear");
+      clearBtnEl.classList.replace("text-secondary", "text-warning");
+      clearBtnEl.classList.add("clickable");
+    }
+
+
     const negative3AltFt = liftParams.negative3AltFt / 1000;
     const topOfLiftAltFt = liftParams.topOfLiftAltFt / 1000;
     const xDalr = x(temp - (maxAlt - surfaceAlt) * dalrDegF);
 
     userInputChartElements.dalrLine
-      .attr("x1", function () { if (xDalr > xMinGrid) return xDalr })
+      .attr("x1", xDalr > xMinGrid ? xDalr : null)
       .attr("x2", x(temp))
-      .attr("y1", function () { if (xDalr < xMinGrid) return y(-1 / dalrDegF * (xMin - temp) + surfaceAlt) })
+      .attr("y1", xDalr < xMinGrid ? y(-1 / dalrDegF * (xMin - temp) + surfaceAlt) : null)
       .attr("y2", y(surfaceAlt));
 
     userInputChartElements.tolCircle
@@ -449,8 +519,10 @@ function buildSoundingChart(id, data, hiTemp, liftParams) {
       .attr("y", y(negative3AltFt - markerShift.y));
 
     const tol = liftParams.negative3AltFt && !liftParams.topOfLiftAltFt ? ">20k" : "Ø";
-    tolLegend.text(`Top of Lift: ${liftParams.topOfLiftAltFt < surfaceAlt ? tol : Math.round(liftParams.topOfLiftAltFt).toLocaleString()} `);
-    neg3Legend.text(`- 3 Index: ${!liftParams.negative3AltFt || liftParams.negative3AltFt === "None" ? "Ø" : Math.round(liftParams.negative3AltFt).toLocaleString()} `);
+    tolLegend.text(`Top of Lift: ${liftParams.topOfLiftAltFt < surfaceAlt * 1000 ? tol : Math.round(liftParams.topOfLiftAltFt).toLocaleString()} `);
+    neg3Legend.text(`- 3 Index: ${!liftParams.negative3AltFt || liftParams.negative3AltFt === "None" || liftParams.negative3AltFt < 4226
+      ? "Ø"
+      : Math.round(liftParams.negative3AltFt).toLocaleString()} `);
     hiTempLegend.text(`@${temp}°`);
   }
 } // End of buildSoundingChart() function
