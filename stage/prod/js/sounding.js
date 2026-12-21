@@ -51,17 +51,17 @@ function processSounding(srgSoundingData, kslcSoundingData, hiTemp) {
         <div class="collapse display-6 fw-semibold text-danger" id="out-of-range"></div>
         <div class="d-flex display-3 fw-semibold justify-content-around py-3 border-bottom">
           <div class="text-secondary" id="d3-clear">Reset</div>
-            <input 
-              class="bg-dark border border-2 border-warning rounded-4 text-center text-warning" 
-              style="font-size: 1.5rem; width: 120px;"
-              type="number" 
-              inputmode="numeric" 
-              pattern="[0-9]*" 
-              enterkeyhint="done"
-              min="0" 
-              max="109" 
-              placeholder="&deg; F" 
-              id="user-temp">
+          <input 
+            class="bg-dark border border-2 border-warning rounded-4 text-center text-warning" 
+            style="font-size: 28px; width: 130px; line-height: 1.2;"
+            type="number" 
+            inputmode="numeric" 
+            pattern="[0-9]*" 
+            enterkeyhint="done"
+            min="0" 
+            max="109" 
+            placeholder="&deg; F" 
+            id="user-temp">
           <div class="text-secondary" id="d3-update">Enter</div>
         </div>
       </div>
