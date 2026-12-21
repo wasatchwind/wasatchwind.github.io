@@ -318,7 +318,9 @@ function buildSoundingChart(id, data, hiTemp, liftParams) {
     .attr("text-anchor", "end")
     .attr("x", x(113))
     .attr("y", y(17))
-    .text(`-3 Index: ${!liftParams.negative3AltFt || liftParams.negative3AltFt === "None" ? "Ø" : Math.round(liftParams.negative3AltFt).toLocaleString()} `);
+    .text(`-3 Index: ${!liftParams.negative3AltFt || liftParams.negative3AltFt === "None" || liftParams.negative3AltFt < 4226
+      ? "Ø"
+      : Math.round(liftParams.negative3AltFt).toLocaleString()} `);
 
   const hiTempLegend = svg.append("text") // Max surface air temp
     .attr("class", "legend-label-upper")
