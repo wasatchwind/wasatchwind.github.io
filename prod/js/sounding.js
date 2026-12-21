@@ -338,7 +338,7 @@ function buildSoundingChart(id, data, hiTemp, liftParams) {
     .attr("x", x(113))
     .attr("y", y(19))
     .text(`Top of Lift: ${liftParams.topOfLiftAltFt < surfaceAlt * 1000 ? tol : Math.round(liftParams.topOfLiftAltFt).toLocaleString()} `);
-  console.log(liftParams.negative3AltFt)
+  
   const neg3Legend = svg.append("text") // -3 Index
     .attr("class", "legend-label-upper")
     .attr("text-anchor", "end")
