@@ -169,7 +169,7 @@ function buildWindChart(stid, data, readingCount, altitude) {
 
   // 4. If wind speed and gust are both 0 or null then direction should be null also
   const hasWind = (val) => typeof val === "number" && val > 0;
-  const directionData = chartData.wind_speed_set_1.map((dir, i) => (hasWind(speedData[i]) || hasWind(gustData[i])) ? dir : null);
+  const directionData = chartData.wind_direction_set_1.map((dir, i) => (hasWind(speedData[i]) || hasWind(gustData[i])) ? dir : null);
 
   windChartTime(stid, times);
   windChartDirection(stid, directionData);
