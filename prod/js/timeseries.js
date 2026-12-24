@@ -138,26 +138,27 @@ function buildWindChart(stid, data, readingCount, altitude) {
   const requiredKeys = ["date_time", "wind_direction_set_1", "wind_speed_set_1", "wind_gust_set_1"];
   const chartData = {};
 
-  // 1. Copy and normalize arrays without mutating the original `data` object
+  const rawTimes = Array.isArray(data.date_time) ? data.date_time : [];
+  const totalLen = rawTimes.length;
+  const startIndex = Math.max(0, totalLen - readingCount);
+  const padFrontCount = Math.max(0, readingCount - totalLen);
+
+  // 1. Align all arrays strictly to the date_time slice indices
   requiredKeys.forEach(key => {
-    let arr = Array.isArray(data[key]) ? [...data[key]] : [];
+    const rawArr = Array.isArray(data[key]) ? data[key] : [];
+    const sliced = [];
 
-    // Guard: if the source array already has the extra summary slot (readingCount + 1)
-    // where the last two items are identical, drop the extra copy before slicing
-    if (arr.length > readingCount && arr[arr.length - 1] === arr[arr.length - 2]) {
-      arr.pop();
+    for (let i = startIndex; i < totalLen; i++) {
+      // If a sensor array is missing the newest reading(s), pad with null instead of shifting
+      sliced.push(i < rawArr.length ? rawArr[i] : null);
     }
 
-    // Pad front with nulls or trim to exact readingCount (e.g., 12)
-    if (arr.length < readingCount) {
-      arr = new Array(readingCount - arr.length).fill(null).concat(arr);
-    } else {
-      arr = arr.slice(-readingCount);
-    }
+    // Pad the front with nulls if the station has fewer than readingCount total observations
+    const padded = new Array(padFrontCount).fill(null).concat(sliced);
 
     // Append 1 duplicate of the latest reading for the non-collapsible main row (13th item)
-    arr.push(arr[arr.length - 1]);
-    chartData[key] = arr;
+    padded.push(padded[padded.length - 1]);
+    chartData[key] = padded;
   });
 
   // 2. Convert ISO strings to Date objects (null-safe so null padding doesn't become Jan 1, 1970)
@@ -170,7 +171,7 @@ function buildWindChart(stid, data, readingCount, altitude) {
   // 4. If wind speed and gust are both 0 or null then direction should be null also
   const hasWind = (val) => typeof val === "number" && val > 0;
   const directionData = chartData.wind_direction_set_1.map((dir, i) => (hasWind(speedData[i]) || hasWind(gustData[i])) ? dir : null);
-
+  
   windChartTime(stid, times);
   windChartDirection(stid, directionData);
   windChartSpeed(stid, speedData, altitude);
@@ -230,9 +231,10 @@ function windChartSpeed(stid, speeds, altitude) {
         : "fs-3 fw-normal";
     }
 
-    if (isLast) {
+    if (isLast) { // Final reading for station main row
       if (speed === "&nbsp;") {
-        element.style.backgroundColor = "var(--bs-secondary)";
+        element.style.backgroundColor = "";
+        speed = "Ø";
       } else if (!isKSLC) {
         const numericSpeed = typeof speed === "number" ? speed : 0;
         element.style.backgroundColor = windSpeedColor(numericSpeed, roundedAltitude);
