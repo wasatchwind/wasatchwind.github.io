@@ -338,7 +338,7 @@ function buildSoundingChart(id, data, hiTemp, liftParams) {
     .attr("x", x(113))
     .attr("y", y(19))
     .text(`Top of Lift: ${liftParams.topOfLiftAltFt < surfaceAlt * 1000 ? tol : Math.round(liftParams.topOfLiftAltFt).toLocaleString()} `);
-  
+
   const neg3Legend = svg.append("text") // -3 Index
     .attr("class", "legend-label-upper")
     .attr("text-anchor", "end")
@@ -420,44 +420,52 @@ function buildSoundingChart(id, data, hiTemp, liftParams) {
 
   return { // Stores details in "chart" to enable user input and reset without global variables
     update(newTemp) {
-      currentTemp = newTemp;
       userTempInputEl.value = null;
       outOfRangeEl.style.display = "none";
-      drawUserInput(currentTemp, false);
+      drawUserInput(newTemp, false);
     },
     reset() {
-      if (currentTemp === initialTemp) return; // Do nothing if already at original state
-      currentTemp = initialTemp;
+      const isErrorVisible = outOfRangeEl.style.display === "block";
+      if (currentTemp === initialTemp && !isErrorVisible) return; // Only skip if clean AND at initial state
+
       userTempInputEl.value = null;
       outOfRangeEl.style.display = "none";
-      drawUserInput(currentTemp, true); // Pass true to bypass range check
+
+      // Only redraw the D3 elements if the chart actually changed from initialTemp
+      if (currentTemp !== initialTemp) {
+        currentTemp = initialTemp;
+        drawUserInput(currentTemp, true);
+      }
     }
   };
-
 
   ////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////
   // Helper function to update/reset chart with user temp input. 5 elements: dalrLine, neg3Line, neg3Label, tolCircle, tolLabel //
   ////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////
-
   function drawUserInput(temp, isReset = false) {
     const surfaceTemp = celsiusToF(data[0].Temp_c);
     const liftParams = getKslcSoundingLiftParams(data, temp);
 
-    // Only enforce range limits on manual user updates, not on reset
-    if (!isReset && (temp < surfaceTemp || liftParams.negative3AltFt > 20000)) {
-      currentTemp = initialTemp; // Keeps currentTemp accurate if chart hasn't changed
-      outOfRangeEl.textContent = `${temp}° out of range`;
-      outOfRangeEl.style.display = "block";
-      userTempInputEl.value = null;
-      return;
-    }
-
-    if (!isReset) {
+    function enableResetBtn() {
       const clearBtnEl = document.getElementById("d3-clear");
       clearBtnEl.classList.replace("text-secondary", "text-warning");
       clearBtnEl.classList.add("clickable");
     }
 
+    // Only enforce range limits on manual user updates, not on reset
+    if (!isReset && (temp < surfaceTemp || liftParams.negative3AltFt > 20000)) {
+      outOfRangeEl.textContent = `${temp}° out of range`;
+      outOfRangeEl.style.display = "block";
+      userTempInputEl.value = null;
+      enableResetBtn(); // Make Reset clickable immediately on error
+      return;
+    }
+
+    currentTemp = temp;
+
+    if (!isReset) {
+      enableResetBtn();
+    }
 
     const negative3AltFt = liftParams.negative3AltFt / 1000;
     const topOfLiftAltFt = liftParams.topOfLiftAltFt / 1000;
